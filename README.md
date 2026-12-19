@@ -58,6 +58,10 @@ string table; most fields are XOR-obfuscated with per-field keys.
   that create/update the pages of the [FEH Wiki](https://feheroes.fandom.com/wiki/) from the game assets. Its
   readers know the layout of every binary structure: this is the main reference, and the readers of this repo are
   a Ruby port of them (decompression through `feh-bin`).
+- [Cass07/FEHDataExtractor](https://github.com/Cass07/FEHDataExtractor) (C#, Windows Forms): another extractor,
+  updated until version 9.0 (March 2025). It reads fewer structures (heroes, enemies, skills, refines, seals, captain
+  skills, maps, quests, TT, FB, GC...) and its unknown fields are mostly unknown here too, but its field names are a
+  second opinion: `bin/xref_names` compares them with the fields of this repo.
 - [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json): the target JSON schemas.
 - Reverse engineering notes:
   - [User:HertzDevil](https://feheroes.fandom.com/wiki/User:HertzDevil)
@@ -110,6 +114,7 @@ quality.
 bin/dump "$FEH_ASSETS_ROOT/files/assets/Common/SRPG/Person/v1009a_color.bin.lz"
 bin/export
 bin/export_assets_json path/to/feh-assets-json
+bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 ```
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):
@@ -125,6 +130,11 @@ every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps t
 of his dumps (last made with version 7.9); fields added since then are appended with new names, listed in the comment
 of each format class.
 
+`bin/xref_names` lists the fields still named `unknown*`, `_unknown*` or `_int*` in this repo that another extractor
+(Ruby, Python or C# source folder) names: fields are matched by their XOR key, which is the same in every extractor
+(see `Tool::KeyXref`). The matches are only hints to check against the data: the other extractor may have misread the
+field or guessed its name.
+
 ```ruby
 require_relative 'lib/feh_extractor'
 
@@ -134,7 +144,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 
 | Module | Content |
 | --- | --- |
-| `Tool` | Decompression, enum tables (`Globals`), time helpers (`Misc`) |
+| `Tool` | Decompression, enum tables (`Globals`), time helpers (`Misc`), XOR key cross-reference with other extractors (`KeyXref`) |
 | `Readers` | Base readers (`Reader`, `IReader`), then one reader per kind of `.bin.lz` file, in `lib/feh_extractor/readers/` |
 | `Readers::Lang` | Messages |
 | `Readers::Units` | Heroes, enemies, resplendent heroes |

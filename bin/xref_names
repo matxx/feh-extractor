@@ -1,0 +1,28 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# List the fields still named `unknown*` (or `_int*`...) in this repo that another extractor names, matching the
+# fields by their XOR keys. Takes the source folders of one or more extractors written in Ruby, Python or C#, such
+# as pival13/FehWikiBot or Cass07/FEHDataExtractor.
+#
+# Usage: bin/xref_names <extractor source folder>...
+
+require_relative '../lib/feh_extractor'
+
+if ARGV.empty?
+  warn 'Usage: bin/xref_names <extractor source folder>...'
+  exit 1
+end
+
+xref = FehExtractor::Tool::KeyXref
+lib = File.expand_path('../lib', __dir__)
+own = xref.scan(lib)
+ARGV.each do |dir|
+  dir = File.expand_path(dir)
+  matches = xref.new(own, xref.scan(dir)).matches
+  puts "#{File.basename(dir)}: #{matches.size} unknown field(s) named"
+  matches.each do |match|
+    names = match.names.map { |f| "#{f.name} (#{f.file}:#{f.line})" }.join(', ')
+    puts format('  lib/%<field>s [0x%<key>X] -> %<names>s', field: match.field, key: match.field.key, names:)
+  end
+end
