@@ -132,7 +132,7 @@ module FehExtractor
             read_byte('pathfinder_range', 0xBE)
             read_bool('arcane_weapon', 0xAA)
             skip(0x01)
-            read_bool('savior', 0x3C)
+            read_bool('refresher', 0x3C) # Grants another action (Sing, Dance...)
             skip(0x09)
             finish
           end

@@ -6,16 +6,18 @@ Skills (`skill_definition`). `distant_counter` is stored at the end of the struc
 after `target_either`, like HertzDevil's dumps.
 
 Since 7.9: `skill_params3` (before `skill_params`), `unknown2`...`unknown5` (4 uint32 bit fields after
-`mov_adaptive`), and `unknown6`...`unknown10` (after `seers_snare_avail`).
+`mov_adaptive`), and `refresher`, `unknown7`...`unknown10` (after `seers_snare_avail`). `refresher` is set on
+the skills that grant another action (Sing, Dance, Play and the other refresh assists, Emblem Byleth...).
 
 Layouts (struct size), each one adding fields to the previous one:
 - before v0804a (0x160): `STATS_FIELDS_0700`, `CLASS_FIELDS_0700` and `EFFECT_FIELDS_0700` (`distant_counter`
-  stored after `target_either`, XOR 0xDB; no `unknown6`...`unknown10`). Before v0710a, `unknown1` is XORed
-  with 0x01 (as in HertzDevil's 7.8/7.9 dumps); since v0710a with 0x00 (`EFFECT_FIELDS_0710`), as its stored
-  value flipped then.
+  stored after `target_either`, XOR 0xDB; no `refresher`, `unknown7`...`unknown10`). Before v0710a,
+  `unknown1` is XORed with 0x01 (as in HertzDevil's 7.8/7.9 dumps); since v0710a with 0x00
+  (`EFFECT_FIELDS_0710`), as its stored value flipped then.
 - v0804a...v0805c (0x168): `unknown2` and `unknown3` (`CLASS_FIELDS_0804`).
 - v0806a...v0809c (0x180): `skill_params3`, `unknown4` and `unknown5`.
-- since v0810a (0x188, latest): `distant_counter` moved to the end of the struct, `unknown6`...`unknown10`.
+- since v0810a (0x188, latest): `distant_counter` moved to the end of the struct, `refresher`, `unknown7`...
+  `unknown10`.
 
 ## `CLASS_FIELDS`
 
@@ -98,7 +100,7 @@ Layouts (struct size), each one adding fields to the previous one:
 | 0x44 | `bool` | `arcane_weapon` | 0xAA |
 | 0x45 | `bool` | `unknown1` | 0x00 |
 | 0x46 | `bool` | `seers_snare_avail` | 0x3D |
-| 0x47 | `u8` | `unknown6` | 0x3C |
+| 0x47 | `bool` | `refresher` | 0x3C |
 | 0x48 | padding / unknown (1 bytes) |  |  |
 | 0x49 | `u8` | `unknown7` | 0xD0 |
 | 0x4A | `u8` | `unknown8` | 0x9D |
