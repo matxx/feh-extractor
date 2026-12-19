@@ -43,13 +43,31 @@ module FehExtractor
       def run
         count = 0
         sources.each do |relative, (reader, path)|
-          object = read(reader, path)
+          object = parse(reader, relative, File.binread(path))
           next if object.nil?
 
           write(relative, object)
           count += 1
         end
         count
+      end
+
+      # Write the files added or changed by an update archive and remove those it deleted, reading them with the
+      # layouts of its version. Return [files written, files removed].
+      def apply(archive)
+        AssetsJson.version = archive.version
+        written = archive.files.count { |relative| export(relative) { archive.read(relative) } }
+        removed = archive.deleted.count { |relative| remove(relative) }
+        [written, removed]
+      ensure
+        AssetsJson.version = nil
+      end
+
+      # Reader of the file at `relative` (path relative to `files/assets/`), nil when it is not dumped.
+      def self.reader_for(relative)
+        return Readers::Lang::MessageReader if relative.match?(%r{\A[A-Z]{4}/Message/})
+
+        Base.descendants.find { |format| format.reads?(relative) }
       end
 
       # { relative path => [reader class, absolute path] }, downloaded assets overriding those of the APK.
@@ -63,6 +81,35 @@ module FehExtractor
 
       private
 
+      # Write the dump of `relative` (whose data the block returns); return its JSON path, nil when not dumped.
+      def export(relative)
+        reader = self.class.reader_for(relative)
+        return if reader.nil?
+
+        object = parse(reader, relative, yield)
+        return if object.nil?
+
+        write(relative, object)
+      end
+
+      # Delete the dump of `relative`; return its JSON path, nil when there was none.
+      def remove(relative)
+        path = json_path(relative)
+        return unless File.exist?(path)
+
+        File.delete(path)
+        path
+      end
+
+      def parse(reader, relative, data)
+        reader.new(data).object
+      rescue StandardError => e
+        @errors << "#{relative}: #{e.class}: #{e.message}"
+        nil
+      end
+
+      def json_path(relative) = @root + relative.sub(/\.bin\.lz\z/, '.json')
+
       def message_sources
         [apk_dir, Config.assets_dir].compact.each_with_object({}) do |dir, sources|
           Dir.glob("#{dir}#{MESSAGE_GLOB}").each do |path|
@@ -75,17 +122,11 @@ module FehExtractor
         Config.apk_assets_dir if ENV.key?('FEH_APK_ROOT')
       end
 
-      def read(reader, path)
-        reader.new(File.binread(path)).object
-      rescue StandardError => e
-        @errors << "#{path}: #{e.class}: #{e.message}"
-        nil
-      end
-
       def write(relative, object)
-        path = @root + relative.sub(/\.bin\.lz\z/, '.json')
+        path = json_path(relative)
         FileUtils.mkdir_p(File.dirname(path))
         File.write(path, self.class.pretty(object))
+        path
       end
     end
   end

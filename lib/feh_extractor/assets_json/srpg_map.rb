@@ -2,9 +2,9 @@
 
 module FehExtractor
   module AssetsJson
-    # Maps (`map_definition`). Since 7.9: an 8th skill slot per unit (index 6, attuned skill).
+    # Maps (`map_definition`). Since 7.10 (v0710a): an 8th skill slot per unit (index 6, attuned skill); 7 slots
+    # before.
     class SrpgMap < Base
-      SKILL_SLOTS = 8
       UNIT_FIELDS = [
         [:string, 'id_tag'], [:read_skills, 'skills'], [:string, 'accessory'], [:read_position, 'pos'],
         [:u8, 'rarity', 0x61], [:u8, 'lv', 0x2A], [:i8, 'cooldown_count', 0x1E], [:i8, 'max_cooldown_count', 0x9B],
@@ -82,7 +82,7 @@ module FehExtractor
 
       def read_skills(key)
         prepare_array(key)
-        SKILL_SLOTS.times { read_string }
+        (AssetsJson.before?('0710a') ? 7 : 8).times { read_string }
         finish
       end
     end

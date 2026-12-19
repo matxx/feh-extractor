@@ -1,0 +1,36 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Rebuild the history of a feh-assets-json repository from extracted update archives (one folder per update, e.g.
+# `v0807a_summer/`), committing one update at a time on the current branch, and starting a `book<N>` branch at the
+# first update of each book (`book<N>-ongoing` for the book of the last update, still running).
+#
+# Usage: bin/replay_archives [--no-commit] <feh-assets-json folder> <archives folder> <first update> <last update>
+#   e.g. bin/replay_archives ../feh-assets-json archives/ v0710a v1100b
+
+require_relative '../lib/feh_extractor'
+
+commit = !ARGV.delete('--no-commit')
+if ARGV.size != 4
+  abort('Usage: bin/replay_archives [--no-commit] <repo> <archives folder> <first update> <last update>')
+end
+
+repo, folder, first, last = ARGV
+FehExtractor.loader.eager_load
+
+archives = Dir.children(folder).sort.grep(first.."#{last}~").filter_map do |name|
+  path = File.join(folder, name)
+  FehExtractor::AssetsJson::Archive.new(path) if File.directory?(path)
+end
+abort('No archive in that range') if archives.empty?
+
+replay = FehExtractor::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book)
+# the readers print a warning for each unexpected value, sometimes millions of them: drop them
+real_stdout = $stdout
+$stdout = File.open(File::NULL, 'w')
+replay.run do |archive, written, removed|
+  real_stdout.puts "#{archive.name}: #{written} written, #{removed} removed, #{replay.errors.size} errors so far"
+end
+$stdout = real_stdout
+
+replay.errors.each { |error| warn("  #{error}") }

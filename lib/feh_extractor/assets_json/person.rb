@@ -3,8 +3,9 @@
 module FehExtractor
   module AssetsJson
     # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6).
+    #
+    # Layouts: before v0710a (7.0...7.9), 14 skill slots per rarity and no `ae_reinforcement`.
     class Person < Base
-      SKILL_SLOTS = 15
       FIELDS = [
         [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],
         [:read_legendary, 'legendary'], [:read_dragonflowers, 'dragonflowers'],
@@ -35,32 +36,42 @@ module FehExtractor
         read_fields(LEGENDARY_FIELDS)
         flags = get_byte(0x24)
         insert('ae_extra', flags.allbits?(0x01))
-        insert('ae_reinforcement', flags.allbits?(0x02))
+        insert('ae_reinforcement', flags.allbits?(0x02)) unless AssetsJson.before?('0710a')
         finish
       end
 
-      # Pointer to { uint64 count; uint32 *costs }.
+      # Pointer to { uint64 count; uint32 *costs }, `costs` null when its pointer is.
       def read_dragonflowers(key)
         read_object(key)
         count = get_long(0xA0013774)
         insert('max_count', count)
-        read_array('costs')
-        count.times { read_int(nil, 0x715C6A7B) }
-        finish
+        read_costs(count)
         finish
       end
 
-      # 5 rarities of SKILL_SLOTS skill ids.
+      def read_costs(count)
+        return insert('costs', nil) if overview_long.zero?
+
+        read_array('costs')
+        count.times { read_int(nil, 0x715C6A7B) }
+        finish
+      end
+
+      # 5 rarities of `skill_slots` skill ids.
       def read_skills(key)
+        slots = skill_slots
         prepare_array(key)
         5.times do |rarity|
           prepare_array
-          SKILL_SLOTS.times { |slot| insert(nil, overview_string(0x08 * ((SKILL_SLOTS * rarity) + slot))) }
+          slots.times { |slot| insert(nil, overview_string(0x08 * ((slots * rarity) + slot))) }
           finish
         end
         finish
-        skip(0x08 * SKILL_SLOTS * 5)
+        skip(0x08 * slots * 5)
       end
+
+      # 15 skill slots per rarity since v0710a, 14 before.
+      def skill_slots = AssetsJson.before?('0710a') ? 14 : 15
     end
   end
 end
