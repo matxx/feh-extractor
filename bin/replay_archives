@@ -20,11 +20,11 @@ FehExtractor.loader.eager_load
 
 archives = Dir.children(folder).sort.grep(first.."#{last}~").filter_map do |name|
   path = File.join(folder, name)
-  FehExtractor::AssetsJson::Archive.new(path) if File.directory?(path)
+  FehExtractor::Exports::AssetsJson::Archive.new(path) if File.directory?(path)
 end
 abort('No archive in that range') if archives.empty?
 
-replay = FehExtractor::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book)
+replay = FehExtractor::Exports::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book)
 # the readers print a warning for each unexpected value, sometimes millions of them: drop them
 real_stdout = $stdout
 $stdout = File.open(File::NULL, 'w')

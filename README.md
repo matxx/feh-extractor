@@ -121,7 +121,7 @@ bin/export_assets_json path/to/feh-assets-json
 `bin/export_assets_json` writes the raw JSON dumps in the layout of
 [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json), under `files/assets/` of the given folder
 (same paths as the assets, `.json` instead of `.bin.lz`): the messages of `files/assets/` and `base.apk/assets/`, and
-every `Common/` file with a format in `AssetsJson`. Each format keeps the field names, field order and raw enum values
+every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps the field names, field order and raw enum values
 of his dumps (last made with version 7.9); fields added since then are appended with new names, listed in the comment
 of each format class.
 
@@ -145,7 +145,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 | `Readers::Utility` | Rewards |
 | `Skills` | Skill icon positions on the sprite sheets (`IconSheet`) |
 | `Exports` | The exports written by `bin/export` |
-| `AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format) |
+| `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the replay of the update archives (`Archive`, `Replay`) and the docs generator (`Docs`) |
 
 A reader reads every `.bin.lz` file of its `base_path` folder, or only those matching its `file_pattern`
 (`TerrainReader` reads only `Common/SRPG/Terrain.bin.lz`).
@@ -159,7 +159,7 @@ A reader reads every `.bin.lz` file of its `base_path` folder, or only those mat
 - Indentation and newlines: `.editorconfig`.
 - Documentation: `docs/` holds the reverse-engineering notes, published as the wiki of the repository by the `wiki`
   workflow on each push to `main` that changes it. `Home.md`, `File-format.md` and `Data-types.md` are written by
-  hand; `bin/docs` generates `docs/formats/` (one page per `AssetsJson` format: field offsets, types, JSON names and
+  hand; `bin/docs` generates `docs/formats/` (one page per `Exports::AssetsJson` format: field offsets, types, JSON names and
   XOR keys, plus the comment of the class) and `_Sidebar.md`. Run it after changing a format.
 
 ## Roadmap

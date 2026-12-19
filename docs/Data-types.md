@@ -52,7 +52,7 @@ payload is encrypted with AES-128-CTR; its last `0x18` bytes are a magic number 
 encrypted. Once decrypted, it is a count (`u8`) of entries, each starting with an item kind (`u8`) followed by the data
 of that kind (an ID string, a count, a rarity…).
 
-Dumps keep the payload as HertzDevil does (`payload_size` and the decoded entries); see `AssetsJson::RewardPayload`
+Dumps keep the payload as HertzDevil does (`payload_size` and the decoded entries); see `Exports::AssetsJson::RewardPayload`
 for the known kinds.
 
 ## Fields that are not dumped

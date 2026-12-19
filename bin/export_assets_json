@@ -11,7 +11,7 @@ abort('Usage: bin/export_assets_json <feh-assets-json folder>') unless ARGV.size
 
 FehExtractor.loader.eager_load
 
-exporter = FehExtractor::AssetsJson::Exporter.new(ARGV[0])
+exporter = FehExtractor::Exports::AssetsJson::Exporter.new(ARGV[0])
 # the readers print a warning for each unexpected value, sometimes millions of them: drop them
 $stdout = File.open(File::NULL, 'w')
 count = exporter.run

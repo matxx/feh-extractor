@@ -1,8 +1,8 @@
 #!/usr/bin/env ruby
 # frozen_string_literal: true
 
-# Generate the format pages of the wiki in docs/formats/ (one per AssetsJson format) and docs/_Sidebar.md from the
-# code. The other pages of docs/ are written by hand.
+# Generate the format pages of the wiki in docs/formats/ (one per Exports::AssetsJson format) and docs/_Sidebar.md
+# from the code. The other pages of docs/ are written by hand.
 #
 # Usage: bin/docs
 
@@ -14,9 +14,9 @@ formats_dir = File.join(docs, 'formats')
 FileUtils.rm_rf(formats_dir)
 FileUtils.mkdir_p(formats_dir)
 
-pages = FehExtractor::AssetsJson::Docs.formats.map do |format|
-  name = FehExtractor::AssetsJson::Docs.page_name(format)
-  File.write(File.join(formats_dir, "#{name}.md"), FehExtractor::AssetsJson::Docs.new(format).page)
+pages = FehExtractor::Exports::AssetsJson::Docs.formats.map do |format|
+  name = FehExtractor::Exports::AssetsJson::Docs.page_name(format)
+  File.write(File.join(formats_dir, "#{name}.md"), FehExtractor::Exports::AssetsJson::Docs.new(format).page)
   name
 end
 

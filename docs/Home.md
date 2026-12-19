@@ -26,7 +26,7 @@ Each format page is generated from the code by `bin/docs`, so it never drifts fr
 
 Files are named after the update that added them (`v0700a_vana`, `v1100b_winter`): `vMMmmp_name`, with the major
 version (book), the minor version and the update letter. Layouts that changed over time are switched on that version
-(`AssetsJson.before?('0710a')`), so archives of any update since 7.0 can be dumped.
+(`Exports::AssetsJson.before?('0710a')`), so archives of any update since 7.0 can be dumped.
 
 The dumps of book 7 are compared with HertzDevil's own dumps, update by update: fields that he never dumped are left
 out of these versions so the files stay identical, which makes his repository a test suite for this one.

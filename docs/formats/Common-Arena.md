@@ -7,7 +7,8 @@ when not 0. A pointer after `unknown3` to 3 encrypted 8-byte entries is not dump
 
 Layouts:
 - v0700a..v0701x (`FIELDS_0700`): no `legendary_index`, `unknown1` on 4 bytes, no pointer after `unknown3`;
-- v0702a..v0809x (`FIELDS_0702`): `legendary_index` and the pointer after `unknown3` added, `unknown1` on 8 bytes;
+- v0702a..v0809x (`FIELDS_0702`): `legendary_index` and the pointer after `unknown3` added, `unknown1` on 8
+  bytes;
 - v0810a and later (`FIELDS`): 8 unknown bytes after `legendary_index` (not dumped).
 
 ## `COUNT_FIELDS`
