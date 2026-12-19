@@ -96,6 +96,17 @@ module FehExtractor
           [text, groups]
         end
 
+        # index of the parenthesis that closes the one opening `text`
+        def closing_paren(text)
+          depth = 0
+          text.each_char.with_index do |char, index|
+            depth += 1 if char == '('
+            depth -= 1 if char == ')'
+            return index if depth.zero?
+          end
+          nil
+        end
+
         def matching_open(text)
           depth = 0
           (text.size - 1).downto(0) do |index|

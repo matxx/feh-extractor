@@ -16,7 +16,8 @@ module FehExtractor
         EFFECT_START = Regexp.union(
           /grants\b/i, /inflicts\b/i, /restores\b/i, /reduces\b/i, /neutralizes\b/i,
           /accelerates\b/i, /enables\b/i, /triggers\b/i, /disables\b/i, /calculates\b/i,
-          /boosts\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i,
+          /boosts\b/i, /treats\b/i, /deals\b/i, /slows\b/i, /removes\b/i, /cancels\b/i, /re-enables\b/i,
+          /foes with Range = \d cannot\b/i,
           /(?:unit|foe|target|target ally|the ally|that ally) (?:deals|makes|can|cannot|attacks|takes|suffers|recovers|moves|is granted|transforms|survives)\b/i,
           /(?:unit's|foe's) (?:attacks|Special|first attack)\b/i,
         ).freeze

@@ -65,9 +65,48 @@ module FehExtractor
           },],
           [/\A#{WHO} is defeated in combat\z/o, ->(m) { { 'type' => 'defeated', 'who' => m[:who] } }],
           [/\AAn? Assist skill is used\z/i, ->(_) { { 'type' => 'assist_used', 'kinds' => ['any'] } }],
+          [/\Aa skill compares unit's (?<stat>Atk|Spd|Def|Res) to a foe's or ally's (?:Atk|Spd|Def|Res)\z/,
+           ->(m) { { 'type' => 'stat_check', 'stat' => Vocabulary.stats(m[:stat]).first } },],
+          [/\A(?<who>unit|unit's or foe|foe)'s Special is ready or (?:unit's Special )?triggered before or during this combat\z/,
+           ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],
+          [/\A(?:(?<who>unit|foe)'s )?Special triggers before or during combat\z/,
+           ->(m) { { 'type' => 'special_ready_or_triggered', 'who' => m[:who] || 'unit' } },],
+          [/\Aa foe uses (?<weapons>[a-z ,]+?)(?: damage)? and initiates combat against an ally (?:within (?<spaces>\d+) spaces of|(?<adjacent>adjacent to)) unit\z/,
+           ->(m) { { 'type' => 'foe_attacks_ally', 'weapons' => list(m[:weapons]), 'within' => m[:adjacent] ? 1 : m[:spaces].to_i } },],
+          [/\Afoe with Range = (?<range>\d) initiates combat against an ally (?:within (?<spaces>\d+) spaces of|(?<adjacent>adjacent to)) unit\z/,
+           ->(m) { { 'type' => 'foe_attacks_ally', 'range' => m[:range].to_i, 'within' => m[:adjacent] ? 1 : m[:spaces].to_i } },],
+          [/\Aally within (?<spaces>\d+) spaces of unit initiates combat\z/, ->(m) { { 'type' => 'ally_initiates', 'within' => m[:spaces].to_i } }],
+          [/\Aunit is within (?<spaces>\d+) spaces of (?:a |unit's )?support partner\z/, ->(m) { { 'type' => 'near_support', 'within' => m[:spaces].to_i } }],
+          [/\ADuo Skill has already been used\z/, ->(_) { { 'type' => 'duo_used' } }],
+          [/\A#{WHO} is (?<n>\d) spaces from (?:unit|foe)\z/o, ->(m) { { 'type' => 'distance', 'who' => m[:who], 'spaces' => m[:n].to_i } }],
+          [/\A#{WHO} does not use (?<weapons>[a-z ,]+?)\z/o, ->(m) { { 'type' => 'weapon', 'who' => m[:who], 'weapons' => list(m[:weapons]), 'negated' => true } }],
+          [/\A#{WHO} deals damage to (?:foe|unit) using a Special\z/o, ->(m) { { 'type' => 'special_damage_dealt', 'who' => m[:who] } }],
+          [/\A#{WHO}'s attack can trigger (?:unit|foe|ally)'s Special\z/o, ->(m) { { 'type' => 'can_trigger_special', 'who' => m[:who] } }],
+          [/\A(?<who>ally|unit's or foe)'s attack can trigger (?:unit|ally)'s Special\z/,
+           ->(m) { { 'type' => 'can_trigger_special', 'who' => m[:who].sub("unit's or foe", 'unit_or_foe') } },],
+          [/\A#{WHO}'s max Special cooldown count value #{COMPARE} (?<value>\d+)\z/o,
+           ->(m) { { 'type' => 'max_cooldown', 'who' => m[:who], 'op' => m[:op], 'value' => m[:value].to_i } },],
+          [/\Ait is unit's first combat initiated by (?:foe|unit) or first combat initiated by (?:unit|foe) that turn\z/,
+           ->(_) { { 'type' => 'first_combat_of_turn' } },],
+          [/\Aunit has not used or been the target of an Assist skill during the current turn\z/, ->(_) { { 'type' => 'no_assist_this_turn' } }],
+          [/\Adefending in Aether Raids, at the start of enemy turn 1, if conditions for transforming are met\z/,
+           ->(_) { { 'type' => 'aether_raids_defense_transform' } },],
+          [/\A#{WHO} is within (?<spaces>\d+) spaces of an ally with HP #{COMPARE} (?<value>\d+)%\z/o,
+           ->(m) { { 'type' => 'near_ally', 'who' => m[:who], 'within' => m[:spaces].to_i, 'ally_hp' => { 'op' => m[:op], 'value' => m[:value].to_i } } },],
+          [/\ACanto has already been triggered(?: by (?<who>target ally|unit))?\z/, ->(m) { { 'type' => 'canto_triggered', 'who' => m[:who] || 'unit' } }],
+          [/\A#{WHO} triggers the "attacks twice" effect\z/o, ->(m) { { 'type' => 'attacks_twice', 'who' => m[:who] } }],
+          [/\Ain combat against an? (?<what>[a-z]+) foe(?: or (?<what2>[a-z]+) foe)?\z/, ->(m) { { 'type' => 'foe_kind', 'kinds' => [m[:what], m[:what2]].compact } }],
+          [/\Ait is an (?<parity>odd|even)-numbered turn\z/, ->(m) { { 'type' => "#{m[:parity]}_turn" } }],
+          [/\A#{WHO} uses an Assist skill on the current turn\z/o, ->(m) { { 'type' => 'assist_used_this_turn', 'who' => m[:who] } }],
+          [/\Athis Special is triggered\z/, ->(_) { { 'type' => 'special_triggers', 'who' => 'unit' } }],
+          [/\A(?:unit's )?conditions for transforming are met\z/, ->(_) { { 'type' => 'can_transform' } }],
+          [/\Aany foe is within (?<rows>\d+) (?:rows or \d+ columns|columns or \d+ rows) centered on unit\z/,
+           ->(m) { { 'type' => 'near_foe', 'who' => 'unit', 'rows' => m[:rows].to_i, 'columns' => m[:rows].to_i } },],
+          [/\A(?<who>unit's or ally's|ally's) (?<stat>Atk|Spd|Def|Res) #{COMPARE} foe's (?:Atk|Spd|Def|Res)\z/o,
+           ->(m) { { 'type' => 'stat_compare', 'who' => m[:who].delete("'s").sub(' or ally', '_or_ally'), 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'other' => 'foe', 'other_stat' => Vocabulary.stats(m[:stat]).first } },],
           [/\Aattacking in Aether Raids\z/, ->(_) { { 'type' => 'aether_raids_attack' } }],
           [/\A#{WHO} attacked\z/o, ->(m) { { 'type' => 'attacked', 'who' => m[:who] } }],
-          [/\A#{WHO} deals damage to (?:foe|unit) during combat\z/o, lambda { |m|
+          [/\A#{WHO} deals damage to (?:foe|unit)(?: during combat)?\z/o, lambda { |m|
             { 'type' => 'deals_damage', 'who' => m[:who] }
           },],
           [/\A(?:(?<who>unit|foe)'s )?Special triggers\z/, lambda { |m|
@@ -93,7 +132,7 @@ module FehExtractor
             { 'type' => 'special_triggers', 'who' => m[:who] }
           },],
           [/\A#{WHO}'s Special is ready\z/o, ->(m) { { 'type' => 'special_ready', 'who' => m[:who] } }],
-          [/\Adecreasing the Spd difference necessary to make a follow-up attack by (?<n>\d+) would allow unit to trigger a follow-up attack \(excluding guaranteed or prevented follow-ups\)\z/,
+          [/\Adecreasing the Spd difference necessary to make a follow-up attack by (?<n>\d+) would allow unit to trigger a follow-up attack(?: \(excluding guaranteed or prevented follow-ups\))?\z/,
            ->(m) { { 'type' => 'potent_check', 'spd' => m[:n].to_i } },],
           [/\Aa (?<kinds>Rally|movement|Rally or movement) Assist skill(?: \([^)]*\))? is used by unit(?<or> or targets unit)?\z/,
            ->(m) { { 'type' => 'assist_used', 'kinds' => m[:kinds].split(' or '), 'targets_unit' => !m[:or].nil? } },],
@@ -102,7 +141,13 @@ module FehExtractor
         module_function
 
         def parse(text)
-          text = text.strip
+          text = text.strip.delete_suffix(' during combat')
+          text, notes = Text.strip_trailing_groups(text)
+          node = parse_text(text)
+          notes.any? ? node.merge('notes' => notes) : node
+        end
+
+        def parse_text(text)
           atom(text) || join(text, ' or ', 'any') || join(text, ' and ', 'all') ||
             { 'type' => 'text', 'text' => text }
         end
@@ -117,7 +162,7 @@ module FehExtractor
 
         # Find the split of `text` on `word` where every part is a known condition.
         def join(text, word, key)
-          pieces = Text.split_top_level(text, /,? #{word.strip}(?= )|, (?=if )/)
+          pieces = Text.split_top_level(text, /,? #{word.strip}(?=[ 【])|, (?=if )/)
           return if pieces.size < 2
 
           nodes = partition(pieces, word, nil)
@@ -129,7 +174,7 @@ module FehExtractor
           return [] if pieces.empty?
 
           pieces.size.downto(1) do |count|
-            part = pieces.first(count).join(" #{word.strip} ").sub(/\Aif ?/, '')
+            part = pieces.first(count).join(" #{word.strip} ").sub(/\Aif ?/, '').strip
             node = atom(part) || (subject && atom("#{subject} #{part}"))
             next unless node
 

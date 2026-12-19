@@ -7,8 +7,11 @@ module FehExtractor
       # for a front end to replace: `{unit}`, `{ally}`, `{allies}`, `{foe}`, `{foes}`, `{initiates}`...
       #
       #   - if {unit}{initiates} or {foe} HP ≥ 75%:
-      #     - {unit} Atk/Spd/Def/Res+5
+      #     - {unit} A/S/D/R+14{*:number of foes within 3 rows or 3 columns centered on unit × 3, + 5 (max 14)}
       #     - [Potent Follow X%]
+      #
+      # A computed amount shows its cap (∞ when it has none), followed by `{*:<calculation>}`,
+      # for the front end to show as an asterisk with the calculation on hover.
       module Renderer
         WHO = {
           'unit' => '{unit}', 'foe' => '{foe}', 'target' => '{target}', 'target_ally' => '{ally}', 'that_ally' => '{ally}',
@@ -47,12 +50,14 @@ module FehExtractor
         end
 
         def effect_lines(node)
+          outer = @variables
+          @variables = (outer || {}).merge(variables(node).to_h { |definition| [definition[0], definition] })
           lines = Array(node['effects']).flat_map do |effect|
             effect.key?('effects') ? sentence(effect, 0) : [effect(effect)]
           end
+          @variables = outer
           scope = SCOPES[node['scope']]
           lines[-1] = "#{lines[-1]} (#{scope})" if scope && lines.any?
-          lines += variables(node)
           lines
         end
 
@@ -132,25 +137,35 @@ module FehExtractor
           return "[#{item['status']}]" if item['status']
 
           amount = item['value']
-          sign = if amount.is_a?(Integer) && amount.negative?
-                   ''
-                 else
-                   (item['value'].is_a?(Hash) ? ' = ' : '+')
-                 end
+          sign = amount.is_a?(Integer) && amount.negative? ? '' : '+'
           "#{stats(item['stats'])}#{sign}#{value(amount)}"
         end
 
         def stats(list)
-          list.sort == ALL_STATS.sort ? 'omni' : list.map(&:capitalize).join('/')
+          list.sort == ALL_STATS.sort ? 'A/S/D/R' : list.map(&:capitalize).join('/')
         end
 
         def value(amount)
+          return variable(amount) if amount.is_a?(String)
           return amount.to_s unless amount.is_a?(Hash)
           return "#{amount['percent']}% of #{WHO[amount['of']]} #{amount['stat'].capitalize}" if amount['stat']
           return "#{amount['percent']}% of stat difference" if amount['percent']
 
-          [amount['expr'], amount['max'] && "(max #{amount['max']})",
-           amount['min'] && "(min #{amount['min']})",].compact.join(' ')
+          detail = [amount['expr'], amount['max'] && "(max #{amount['max']})",
+                    amount['min'] && "(min #{amount['min']})",].compact.join(' ')
+          computed(amount['max'], detail)
+        end
+
+        # `X` defined by a note of the sentence (`X = ...; max 6`)
+        def variable(name)
+          definition = @variables&.[](name)
+          return name unless definition
+
+          computed(definition[/\bmax (\d+)/, 1], definition)
+        end
+
+        def computed(cap, detail)
+          "#{cap || '∞'}{*:#{detail}}"
         end
 
         def target(node)

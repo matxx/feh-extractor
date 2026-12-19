@@ -33,7 +33,14 @@ module FehExtractor
         'During combat' => 'combat',
         'When Special triggers' => 'special_triggers',
       }.freeze
-      TIMING = /\A(?<timing>#{Regexp.union(TIMINGS.keys)}), /
+      TIMING = /\A(?<timing>#{Regexp.union(TIMINGS.keys)}), /i
+      # a timing that follows the conditions: `If unit's HP = 100%, when Canto triggers, ...`
+      LATE_TIMINGS = {
+        'after combat' => 'after_combat', 'when Canto triggers' => 'canto_triggers',
+        'when Special triggers' => 'special_triggers', 'at start of combat' => 'start_of_combat',
+        'during combat' => 'combat',
+      }.freeze
+      LATE_TIMING = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys)})\z/
       # `For unit and allies within 2 spaces of unit, <effects>`
       FOR_TARGET = /\AFor (?<target>[^,]+), /
       SCOPES = {
@@ -64,7 +71,21 @@ module FehExtractor
         'The distance of the movement is the remaining movement the unit had before the actions listed above+1' =>
           'canto_remaining_plus_1',
         'Calculates damage from staff like other weapons' => 'staff_full_damage',
+        'Unit can use the following【Style】:' => 'style_intro',
+        'Resets at end of combat' => 'resets_after_combat',
+        'Once used, Duo Skill cannot be activated again right away' => 'duo_cooldown',
+        'Once used, this Style cannot be used for two turns' => 'style_cooldown_2_turns',
+        'Does not trigger in Pawns of Loki' => 'not_in_pawns_of_loki',
+        'Does not trigger when affected by effects of Foresight Snare or traps in Aether Raids' => 'not_with_traps',
+        'Cadenza can be used only once per turn for player team in Summoner Duels' => 'cadenza_once_per_turn',
+        'Granted only if number of that ally\'s movement type on current team ≤ 2' => 'movement_type_limit',
       }.freeze
+      # sentences that explain the rules of a status or a mode, kept as is
+      RULE = /\A#{Regexp.union(
+        'Cannot move through spaces within', 'Unit suffers a counterattack if any', "Unit's negative effects that last",
+        'Unit cannot move or attack structures', 'If unit can transform, transformation effects gain', 'Once used, ',
+        'Does not trigger', 'Effect cannot be triggered',
+      )}/
 
       module_function
 
@@ -100,6 +121,10 @@ module FehExtractor
         body = text.delete_suffix('.')
         return { 'notes' => [note(body[1...-1])] } if body.start_with?('(') && Text.matching_open(body)&.zero?
         return { 'rule' => RULES[body] } if RULES.key?(body)
+        return { 'rule' => 'text', 'text' => body } if body.match?(RULE)
+        if body.start_with?('(') && (close = Text.closing_paren(body))
+          return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
+        end
 
         body, notes = split_notes(body)
         node = clause(body)
@@ -111,7 +136,7 @@ module FehExtractor
       def clause(text)
         node = {}
         if (match = TIMING.match(text))
-          node['timing'] = TIMINGS.fetch(match[:timing])
+          node['timing'] = TIMINGS.fetch(TIMINGS.keys.find { |key| key.casecmp?(match[:timing]) })
           text = match.post_match
         end
         if (match = FOR_TARGET.match(text))
@@ -119,19 +144,23 @@ module FehExtractor
           text = match.post_match
         end
         condition, text = split_condition(text)
+        if condition && (late = LATE_TIMING.match(condition))
+          node['timing'] ||= LATE_TIMINGS.fetch(late[:timing])
+          condition = late.pre_match
+        end
         node['if'] = Conditions.parse(condition) if condition
-        text, *also = Text.split_top_level(text, /, and also, |,? and (?=if )/)
+        text, *also = Text.split_top_level(text, /, and also, |,? and (?=if |after combat, |at start of combat, )/)
         node['effects'] = effects(text, node)
         node['also'] = also.map { |part| clause(part) } if also.any?
         node
       end
 
       def split_condition(text)
-        return [nil, text] unless text.match?(/\A(?:If|if|When|when) /)
+        return [nil, text] unless text.match?(/\A(?:If|if|When|when)(?: |(?=【))/)
 
         Text.each_top_level_match(text, /, /) do |match|
           rest = match.post_match
-          return [text[(text.index(' ') + 1)...match.begin(0)], rest] if rest.match?(/\A#{Vocabulary::EFFECT_START}/o)
+          return [text[text[/\A\w+ ?/].size...match.begin(0)], rest] if rest.match?(/\A#{Vocabulary::EFFECT_START}/o)
         end
         [nil, text]
       end

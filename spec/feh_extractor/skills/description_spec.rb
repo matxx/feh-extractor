@@ -75,11 +75,26 @@ RSpec.describe FehExtractor::Skills::Description do
   end
 
   describe FehExtractor::Skills::Description::Renderer do
+    def render(text)
+      described_class.render(FehExtractor::Skills::Description.parse(text))
+    end
+
+    it 'shows the cap of a computed amount and its calculation' do
+      expect(render("If unit initiates combat, grants bonus to unit's Atk/Spd = number of foes within 2 spaces " \
+                    'of unit × 3 (max 9) during combat.'))
+        .to eq("- if {unit}{initiates}:\n  - {unit} Atk/Spd+9{*:number of foes within 2 spaces of unit × 3 (max 9)}")
+    end
+
+    it 'shows ∞ for a variable without a cap' do
+      expect(render('If unit initiates combat, unit deals +X damage during combat (X = number of allies × 2).'))
+        .to eq("- if {unit}{initiates}:\n  - +∞{*:X = number of allies × 2} damage")
+    end
+
     it 'renders a short bullet list with icon placeholders' do
       text = "If unit initiates combat or if foe's HP ≥ 75% at start of combat, grants Atk/Spd/Def/Res+5 to unit " \
              'and inflicts Atk-5 on foe during combat.'
       expect(described_class.render(FehExtractor::Skills::Description.parse(text)))
-        .to eq("- if {unit}{initiates} or {foe} HP ≥ 75%:\n  - {unit} omni+5\n  - {foe} Atk-5")
+        .to eq("- if {unit}{initiates} or {foe} HP ≥ 75%:\n  - {unit} A/S/D/R+5\n  - {foe} Atk-5")
     end
   end
 end

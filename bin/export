@@ -32,4 +32,8 @@ descriptions = FehExtractor::Exports::SkillDescriptions.new.data
 $stdout = STDOUT
 File.write(File.join(out_dir, 'skill-descriptions.json'), "#{JSON.pretty_generate(descriptions)}\n")
 understood = descriptions.count { |entry| !JSON.generate(entry['effects']).include?('"text"') }
+checks = descriptions.map { |entry| entry['check'] }
 puts "skill-descriptions.json: #{descriptions.size} skills, #{understood} fully understood"
+puts "  #{checks.sum { |check| check['found'] }}/#{checks.sum do |check|
+  check['checked']
+end} numbers confirmed by the skill records"

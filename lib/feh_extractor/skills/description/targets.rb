@@ -11,7 +11,10 @@ module FehExtractor
           'unit' => 'unit', 'foe' => 'foe', 'target' => 'target', 'target ally' => 'target_ally',
           'target foe' => 'foe', 'that ally' => 'that_ally', 'the ally' => 'that_ally', 'ally' => 'ally',
           'that foe' => 'foe', 'all allies' => 'allies', 'all foes' => 'foes', 'those allies' => 'those_allies',
-          'those foes' => 'those_foes',
+          'those foes' => 'those_foes', 'those units' => 'those_units', 'unit or ally' => 'unit_or_ally',
+          'unit and target ally or unit and targeting ally' => 'unit_and_target', 'unit and target ally' => 'unit_and_target',
+          'target ally or targeting ally' => 'target_ally', 'unit and those allies' => 'unit_and_those_allies',
+          'unit and all allies' => 'unit_and_allies', 'foes' => 'foes', 'allies' => 'allies', 'nearest foes' => 'nearest_foes',
         }.freeze
 
         AREA = '(?:within (?<spaces>\d+) spaces? of (?<of>unit|foe|target|that foe|target ally)|' \
@@ -26,6 +29,17 @@ module FehExtractor
           },],
           [/\A(?:(?<include>unit) and )?(?<who>allies|foes) within (?<spaces>\d+) spaces\z/, :area],
           [/\A(?<who>adjacent) (?<group>allies|foes)\z/, :adjacent],
+          [/\A(?<include>unit) and allies from the same titles as unit\z/, ->(_m) { { 'who' => 'allies', 'include' => 'unit', 'same_title' => true } }],
+          [/\A(?<who>allies|foes) within (?<rows>\d+) (?:rows or \d+ columns|columns or \d+ rows) centered on unit\z/,
+           ->(m) { { 'who' => m[:who], 'rows' => m[:rows].to_i, 'columns' => m[:rows].to_i } },],
+          [/\A(?<who>target|target ally) and (?<group>allies|foes) within (?<spaces>\d+) spaces? of target\z/,
+           ->(m) { { 'who' => m[:group], 'include' => 'target', 'within' => m[:spaces].to_i, 'of' => 'target' } },],
+          [/\A(?:(?<include>unit) and )?Pair Up cohort\z/, ->(m) { { 'who' => 'pair_up_cohort', 'include' => m[:include] }.compact }],
+          [/\A(?<who>ally|foe)(?: on the enemy team)? with the highest (?<stats>(?:HP|Atk|Spd|Def|Res)(?:\+(?:Atk|Spd|Def|Res))*)(?: total)?\z/,
+           ->(m) { { 'who' => m[:who], 'highest' => m[:stats].split('+').map { |stat| Vocabulary::STAT_NAMES.fetch(stat) } } },],
+          [/\A(?<who>allies|foes) in cardinal directions of unit\z/, ->(m) { { 'who' => m[:who], 'cardinal' => true } }],
+          [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit|both unit and target))?\z/,
+           ->(m) { { 'who' => 'nearest_foes', 'within' => m[:spaces].to_i, 'of' => m[:of] }.compact.reject { |_, v| v == 'unit' } },],
           [/\A(?<include>unit) and adjacent (?<who>allies)\z/, :adjacent],
         ].freeze
 
@@ -33,6 +47,12 @@ module FehExtractor
 
         def parse(text)
           text = text.strip
+          if (scope = /\A(?<target>.+?) after their combat\z/.match(text))
+            return parse(scope[:target]).merge('scope' => 'after_their_combat')
+          end
+          if (condition = /\A(?<target>.+?) (?:when|if) (?<when>.+)\z/.match(text))
+            return parse(condition[:target]).merge('when' => Conditions.parse(condition[:when]))
+          end
           if (scope = Description::SCOPE.match(text))
             return parse(scope.pre_match).merge('scope' => Description::SCOPES.fetch(scope[:scope]))
           end

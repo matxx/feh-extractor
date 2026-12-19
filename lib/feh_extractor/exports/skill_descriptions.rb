@@ -8,25 +8,32 @@ module FehExtractor
     # - `id`: the internal id of the skill (`SID_...`);
     # - `description`: the in-game text (`USEN/Message/Data`, key `MSID_H_...`);
     # - `effects`: the parsed sentences, with `text` nodes where the text is not understood yet;
-    # - `simplified`: the effects rendered as a short bullet list with `{icon}` placeholders.
+    # - `simplified`: the effects rendered as a short bullet list with `{icon}` placeholders;
+    # - `check`: how many numbers of `effects` the skill record confirms (see `Skills::Description::Check`).
     class SkillDescriptions
-      SKILL_READER = FehExtractor::Readers::Skills::SkillReader
+      # the skill records with the field names of feh-assets-json, used by `Check`
+      SKILL_READER = FehExtractor::Exports::AssetsJson::Skill
       MESSAGE_READER = FehExtractor::Readers::Lang::MessageReader
       MESSAGES = 'USEN/Message/Data/*.bin.lz'
 
       def data
         messages = english_messages
-        skills.filter_map do |skill|
+        records = skills
+        by_id = records.to_h { |skill| [skill['id_tag'], skill] }
+        records.filter_map do |skill|
           text = messages[skill['desc_id']]
-          next unless text
-
-          parsed = FehExtractor::Skills::Description.parse(text)
-          { 'id' => skill['id_tag'], 'description' => text, 'effects' => parsed,
-            'simplified' => FehExtractor::Skills::Description::Renderer.render(parsed), }
+          entry(skill, text, by_id[skill['refine_base']]) if text
         end
       end
 
       private
+
+      def entry(skill, text, base)
+        parsed = FehExtractor::Skills::Description.parse(text)
+        { 'id' => skill['id_tag'], 'description' => text, 'effects' => parsed,
+          'simplified' => FehExtractor::Skills::Description::Renderer.render(parsed),
+          'check' => FehExtractor::Skills::Description::Check.call(parsed, skill, base), }
+      end
 
       def english_messages
         Dir.glob("#{Config.assets_dir}#{MESSAGES}").each_with_object({}) do |file, messages|
