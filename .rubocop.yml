@@ -1,6 +1,10 @@
 # The defaults of RuboCop implement the Ruby Style Guide (https://rubystyle.guide/):
 # keep them, and only list here the deliberate deviations.
 inherit_from: .rubocop_todo.yml
+# add the exclusions below to those of the todo file instead of replacing them
+inherit_mode:
+  merge:
+    - Exclude
 
 plugins:
   - rubocop-performance
@@ -18,3 +22,9 @@ Style/TrailingCommaInArrayLiteral:
   EnforcedStyleForMultiline: consistent_comma
 Style/TrailingCommaInHashLiteral:
   EnforcedStyleForMultiline: consistent_comma
+
+# The description grammars are tables with one game phrase per line: wrapping a pattern
+# makes it harder to compare with the in-game text.
+Layout/LineLength:
+  Exclude:
+    - 'lib/feh_extractor/skills/description/*.rb'

@@ -1,0 +1,174 @@
+# frozen_string_literal: true
+
+module FehExtractor
+  module Skills
+    # Structured reading of the in-game English skill descriptions (`MSID_H_*`).
+    #
+    # Each sentence becomes a node with its timing, its conditions and its effects:
+    #
+    #   If unit initiates combat, grants Atk+6 to unit during combat.
+    #   => { 'if' => { 'type' => 'initiates', 'who' => 'unit' },
+    #        'effects' => [{ 'type' => 'grant', 'items' => [{ 'stats' => ['atk'], 'value' => 6 }],
+    #                        'target' => { 'who' => 'unit' } }],
+    #        'scope' => 'combat' }
+    #
+    # Whatever is not understood stays as `{ 'type' => 'text', 'text' => ... }`, so nothing is lost.
+    module Description
+      TIMINGS = {
+        'At start of turn, and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
+        'At start of turn and after unit acts (if Canto triggers, after Canto)' => 'start_of_turn_and_after_action',
+        'At start of turn and after unit acts' => 'start_of_turn_and_after_action',
+        'At start of turn, and after unit acts' => 'start_of_turn_and_after_action',
+        'At start of odd-numbered turns' => 'start_of_odd_turn',
+        'At start of even-numbered turns' => 'start_of_even_turn',
+        'At the start of turn 1' => 'start_of_turn_1',
+        'At start of turn 1' => 'start_of_turn_1',
+        'At start of turn' => 'start_of_turn',
+        'At the start of turn' => 'start_of_turn',
+        'At start of player phase or enemy phase' => 'start_of_phase',
+        'At start of player phase' => 'start_of_player_phase',
+        'At start of enemy phase' => 'start_of_enemy_phase',
+        'At start of combat' => 'start_of_combat',
+        'After combat' => 'after_combat',
+        'During combat' => 'combat',
+        'When Special triggers' => 'special_triggers',
+      }.freeze
+      TIMING = /\A(?<timing>#{Regexp.union(TIMINGS.keys)}), /
+      # `For unit and allies within 2 spaces of unit, <effects>`
+      FOR_TARGET = /\AFor (?<target>[^,]+), /
+      SCOPES = {
+        'during combat' => 'combat',
+        'through its next action' => 'next_action',
+        'through their next actions' => 'next_action',
+        'for 1 turn' => 'turn',
+        'after combat' => 'after_combat',
+      }.freeze
+      SCOPE = /(?: |(?<=】))(?<scope>#{Regexp.union(SCOPES.keys)})\z/
+      NOTES = {
+        'Only highest value applied. Does not stack.' => 'no_stack',
+        'only highest value applied; does not stack' => 'no_stack',
+        'That turn only.' => 'that_turn',
+        'Excludes unit.' => 'excludes_unit',
+      }.freeze
+
+      # explanation sentences repeated by many skills: { sentence => code }
+      RULES = {
+        "A unit's Style is only active when that unit is taking an action" => 'style_active_on_action',
+        'Style use is disabled when unit is deployed using Pair Up or when unit is equipped with multiple skills ' \
+        'that have a Style' => 'style_disabled_with_pair_up',
+        'This Style can be used only once per turn' => 'style_once_per_turn',
+        'Savior will not trigger if ally is on terrain that unit cannot move to or if multiple units are able to use ' \
+        'Savior during the same combat' => 'savior_restrictions',
+        'If Savior triggers, after-combat movement effects do not occur' => 'savior_no_movement_effects',
+        'After-combat movement effects do not occur' => 'no_movement_effects',
+        'The distance of the movement is the remaining movement the unit had before the actions listed above+1' =>
+          'canto_remaining_plus_1',
+        'Calculates damage from staff like other weapons' => 'staff_full_damage',
+      }.freeze
+
+      module_function
+
+      # => { 'body' => [[sentence, ...], ...], 'glossary' => { term => [sentence, ...] } }
+      def parse(text)
+        segments = Text.segment(text)
+        {
+          'body' => segments[:body].map { |paragraph| paragraph(paragraph) },
+          'glossary' => segments[:glossary].transform_values { |definition| paragraph(definition) },
+        }
+      end
+
+      STYLE_FRAME = /^―{3,}(?: (?<name>.+?) ―{3,})?$/
+
+      # A paragraph; a Style frame (`――― Astra Storm Style ―――` ... `――――――`) becomes one node.
+      def paragraph(text)
+        return Text.sentences(text).map { |sentence| sentence(sentence) } unless text.match?(STYLE_FRAME)
+
+        before, name, inside, after = text.split(STYLE_FRAME, 3).then { |head, _rest| [head, *rest_frame(text)] }
+        [*paragraph(before.to_s.strip), { 'style' => name, 'body' => paragraph(inside.to_s.strip) },
+         *paragraph(after.to_s.strip),]
+      end
+
+      def rest_frame(text)
+        open = STYLE_FRAME.match(text)
+        close = STYLE_FRAME.match(text, open.end(0))
+        return [open[:name], open.post_match, ''] unless close
+
+        [open[:name], text[open.end(0)...close.begin(0)], close.post_match]
+      end
+
+      def sentence(text)
+        body = text.delete_suffix('.')
+        return { 'notes' => [note(body[1...-1])] } if body.start_with?('(') && Text.matching_open(body)&.zero?
+        return { 'rule' => RULES[body] } if RULES.key?(body)
+
+        body, notes = split_notes(body)
+        node = clause(body)
+        node['notes'] = notes.map { |group| note(group) } if notes.any?
+        node
+      end
+
+      # `[At start of combat, ][if <conditions>, ]<effects>[, and also, <clause>]`
+      def clause(text)
+        node = {}
+        if (match = TIMING.match(text))
+          node['timing'] = TIMINGS.fetch(match[:timing])
+          text = match.post_match
+        end
+        if (match = FOR_TARGET.match(text))
+          node['for'] = Targets.parse(match[:target])
+          text = match.post_match
+        end
+        condition, text = split_condition(text)
+        node['if'] = Conditions.parse(condition) if condition
+        text, *also = Text.split_top_level(text, /, and also, |,? and (?=if )/)
+        node['effects'] = effects(text, node)
+        node['also'] = also.map { |part| clause(part) } if also.any?
+        node
+      end
+
+      def split_condition(text)
+        return [nil, text] unless text.match?(/\A(?:If|if|When|when) /)
+
+        Text.each_top_level_match(text, /, /) do |match|
+          rest = match.post_match
+          return [text[(text.index(' ') + 1)...match.begin(0)], rest] if rest.match?(/\A#{Vocabulary::EFFECT_START}/o)
+        end
+        [nil, text]
+      end
+
+      def effects(text, node)
+        parts = Text.split_top_level(text, /,? and (?=#{Vocabulary::EFFECT_START})|, (?=#{Vocabulary::EFFECT_START})/o)
+        parts.map.with_index do |part, index|
+          scope = SCOPE.match(part)
+          part = scope.pre_match if scope
+          part, notes = split_notes(part)
+          scope ||= SCOPE.match(part)
+          part = scope.pre_match if scope && SCOPE.match?(part)
+          effect = split_condition(part).first ? clause(part) : Effects.parse(part)
+          effect['notes'] = notes.map { |group| note(group) } if notes.any?
+          if scope && index == parts.size - 1
+            node['scope'] = SCOPES.fetch(scope[:scope])
+          elsif scope
+            effect['scope'] = SCOPES.fetch(scope[:scope])
+          end
+          effect
+        end
+      end
+
+      # Trailing parenthesized notes, except the one of `Accelerates Special trigger (cooldown count-1)`.
+      def split_notes(text)
+        body, notes = Text.strip_trailing_groups(text)
+        body = "#{body} (#{notes.shift[/\Acooldown count[+-]\d+/]})" if body.end_with?('Special trigger') && notes.any?
+        # `(max 14)` belongs to the formula it ends
+        body = "#{body} (#{notes.shift})" while notes.first&.match?(/\A(?:max|min) \d+\z/)
+        [body, notes]
+      end
+
+      def note(text)
+        return { 'type' => NOTES[text] } if NOTES.key?(text)
+
+        { 'type' => 'text', 'text' => text }
+      end
+    end
+  end
+end

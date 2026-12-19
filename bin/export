@@ -26,3 +26,10 @@ if exporter.duplicates.any?
   puts "  #{exporter.duplicates.uniq.size} skills defined in several files (the last one read is kept)"
 end
 puts "  #{warnings.string.lines.grep(/WARNING/).size} reader warnings" unless warnings.string.empty?
+
+$stdout = StringIO.new
+descriptions = FehExtractor::Exports::SkillDescriptions.new.data
+$stdout = STDOUT
+File.write(File.join(out_dir, 'skill-descriptions.json'), "#{JSON.pretty_generate(descriptions)}\n")
+understood = descriptions.count { |entry| !JSON.generate(entry['effects']).include?('"text"') }
+puts "skill-descriptions.json: #{descriptions.size} skills, #{understood} fully understood"

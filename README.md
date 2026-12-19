@@ -122,6 +122,7 @@ bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 | File | Content |
 | --- | --- |
 | `skills.json` | Every skill: `id` (`SID_...`, the id used by feh-data) and `icon_id` (its icon on the `Skill_Passive<n>.png` sheets) |
+| `skill-descriptions.json` | Every skill with an English description: the in-game text, its structured reading (`effects`: timings, conditions, targets, effects; `text` nodes where the text is not understood yet) and a short bullet list rendered from it (`simplified`, with `{unit}`, `{foe}`... icon placeholders) |
 
 `bin/export_assets_json` writes the raw JSON dumps in the layout of
 [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json), under `files/assets/` of the given folder
@@ -153,7 +154,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 | `Readers::Events` | TT, VG, FB, HoF, MS, PoL, HJ, SD, BW, SS, AAB, UW, YTS, DG |
 | `Readers::Others` | Accessories, structures, consumables, focuses, sounds, combat manuals |
 | `Readers::Utility` | Rewards |
-| `Skills` | Skill icon positions on the sprite sheets (`IconSheet`) |
+| `Skills` | Skill icon positions on the sprite sheets (`IconSheet`), the reading of the skill descriptions (`Description`: text clean-up, condition, target and effect grammars, `Renderer`) |
 | `Exports` | The exports written by `bin/export` |
 | `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the replay of the update archives (`Archive`, `Replay`) and the docs generator (`Docs`) |
 

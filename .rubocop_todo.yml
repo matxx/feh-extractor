@@ -31,6 +31,7 @@ Metrics/AbcSize:
     - 'lib/feh_extractor/readers/others/map_bgm_reader.rb'
     - 'lib/feh_extractor/readers/others/sound_reader.rb'
     - 'lib/feh_extractor/readers/others/structure_reader.rb'
+    - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/skills/captain_skill_reader.rb'
     - 'lib/feh_extractor/readers/skills/refinery_reader.rb'
     - 'lib/feh_extractor/readers/skills/seal_reader.rb'
@@ -44,10 +45,12 @@ Metrics/AbcSize:
     - 'lib/feh_extractor/readers/stages/story_map_reader.rb'
     - 'lib/feh_extractor/readers/stages/tactics_drills_reader.rb'
     - 'lib/feh_extractor/readers/stages/terrain_reader.rb'
-    - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/units/enemy_reader.rb'
     - 'lib/feh_extractor/readers/units/hero_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
+    - 'lib/feh_extractor/skills/description.rb'
+    - 'lib/feh_extractor/skills/description/renderer.rb'
+    - 'lib/feh_extractor/skills/description/targets.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns, inherit_mode.
 # AllowedMethods: refine
@@ -77,15 +80,18 @@ Metrics/ClassLength:
   Exclude:
     - 'lib/feh_extractor/readers/events/forging_bonds_reader.rb'
     - 'lib/feh_extractor/readers/events/tempest_trials_reader.rb'
-    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/reader.rb'
+    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/CyclomaticComplexity:
   Exclude:
-    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/reader.rb'
+    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
+    - 'lib/feh_extractor/skills/description.rb'
+    - 'lib/feh_extractor/skills/description/renderer.rb'
+    - 'lib/feh_extractor/skills/description/targets.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
@@ -115,6 +121,7 @@ Metrics/MethodLength:
     - 'lib/feh_extractor/readers/others/map_bgm_reader.rb'
     - 'lib/feh_extractor/readers/others/sound_reader.rb'
     - 'lib/feh_extractor/readers/others/structure_reader.rb'
+    - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/skills/captain_skill_reader.rb'
     - 'lib/feh_extractor/readers/skills/refinery_reader.rb'
     - 'lib/feh_extractor/readers/skills/seal_reader.rb'
@@ -130,18 +137,31 @@ Metrics/MethodLength:
     - 'lib/feh_extractor/readers/stages/story_map_reader.rb'
     - 'lib/feh_extractor/readers/stages/tactics_drills_reader.rb'
     - 'lib/feh_extractor/readers/stages/terrain_reader.rb'
-    - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/units/enemy_reader.rb'
     - 'lib/feh_extractor/readers/units/hero_reader.rb'
     - 'lib/feh_extractor/readers/units/resplendent_hero_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
+    - 'lib/feh_extractor/skills/description.rb'
+    - 'lib/feh_extractor/skills/description/renderer.rb'
+    - 'lib/feh_extractor/skills/description/targets.rb'
+
+# Configuration parameters: CountComments, Max, CountAsOne.
+Metrics/ModuleLength:
+  Exclude:
+    - 'lib/feh_extractor/skills/description.rb'
+    - 'lib/feh_extractor/skills/description/conditions.rb'
+    - 'lib/feh_extractor/skills/description/effects.rb'
+    - 'lib/feh_extractor/skills/description/renderer.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
   Exclude:
-    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/reader.rb'
+    - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
+    - 'lib/feh_extractor/skills/description.rb'
+    - 'lib/feh_extractor/skills/description/renderer.rb'
+    - 'lib/feh_extractor/skills/description/targets.rb'
 
 Naming/AccessorMethodName:
   Exclude:
@@ -163,8 +183,6 @@ Naming/PredicateMethod:
 # Configuration parameters: AllowedConstants.
 Style/Documentation:
   Exclude:
-    - 'spec/**/*'
-    - 'test/**/*'
     - 'lib/feh_extractor/readers/lang/message_reader.rb'
     - 'lib/feh_extractor/readers/others/accessory_aide_data_reader.rb'
     - 'lib/feh_extractor/readers/others/accessory_reader.rb'
