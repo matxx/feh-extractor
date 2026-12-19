@@ -1,0 +1,30 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Print the parsed content of a `.bin.lz` asset as JSON.
+#
+# Usage: bin/dump <path to a .bin.lz file inside the assets folder>
+
+require_relative '../lib/feh_extractor'
+
+FehExtractor.loader.eager_load
+
+def fail_with(message)
+  warn message
+  exit 1
+end
+
+fail_with('Usage: bin/dump <file.bin.lz>') unless ARGV.size == 1
+
+root = File.realpath(FehExtractor::Config.assets_dir)
+path = File.realpath(ARGV[0])
+fail_with('Not a .bin.lz file of the assets folder') unless path.start_with?(root) && path.end_with?('.bin.lz')
+
+relative = path.delete_prefix("#{root}/")
+reader = FehExtractor::Readers::IReader.descendants.find { |r| r.reads?(relative) }
+reader ||= FehExtractor::Readers::Lang::MessageReader unless relative.start_with?('Common/')
+fail_with("No reader for #{relative}") if reader.nil?
+
+object = reader.new(File.binread(path)).object
+fail_with('Invalid file') if object.nil?
+puts JSON.pretty_generate(object)

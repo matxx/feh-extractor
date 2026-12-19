@@ -1,0 +1,68 @@
+# frozen_string_literal: true
+
+module FehExtractor
+  module Readers
+    module Events
+      # Also known as VGReader or TournamentReader.
+      class VotingGauntletReader < IReader
+        XOR = [
+          0x9A, 0xEC, 0xEE, 0x29, 0x81, 0x9E, 0xC2, 0x42,
+          0xA1, 0x8D, 0xF3, 0xBD, 0x7B, 0x77, 0xE3, 0xF6,
+          0x8C, 0xEC, 0x3B, 0x4D, 0x4F, 0x88, 0x20, 0x3F,
+          0x63, 0xE3, 0x00, 0x2C, 0x52, 0x1C, 0xDA, 0xD6,
+          0x42, 0x57, 0x2D, 0x4D,
+        ].freeze
+
+        def self.base_path = 'Common/Tournament/'
+        def self.from_unique = from_assets('04_spring01')
+
+        def parse
+          skip(0x08)
+          nb = get_long
+          prepare_array
+          nb.times do
+            read_object
+            read_string('id_tag', XOR)
+            prepare_array('units')
+            8.times { read_string(nil, XOR) }
+            finish
+            c_reward = get_int
+            c_mults = get_int
+            assert_bytes(4, 30)
+            3.times { assert_bytes(4, 99) }
+            read_avail('avail')
+            prepare_array('avail_rounds')
+            3.times { read_avail }
+            finish
+            assert_bytes(0x08, 0xE6AFD6822CEA267D)
+            assert_bytes(0x08, 0x82BFE67EE1F0AB53)
+            read_array('rewards')
+            c_reward.times do
+              prepare_object
+              read_int('kind')
+              read_int('round', signed: true)
+              read_int('army', signed: true)
+              read_int('rank_lo', signed: true)
+              read_int('rank_hi', signed: true)
+              assert_padding(0x04)
+              skip(0x08)
+              read_reward('reward', 0, -8)
+              finish
+            end
+            finish
+            read_array('multipliers')
+            c_mults.times do
+              prepare_object
+              read_int('flags')
+              read_int('multiplier')
+              finish
+            end
+            finish
+            finish
+          end
+          finish
+        end
+      end
+    end
+  end
+end

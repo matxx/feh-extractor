@@ -1,0 +1,11 @@
+# Misc
+.DS_Store
+.idea
+
+# Local env files
+.env
+.env.*
+!.env.example
+
+# Generated data
+/out/

@@ -1,0 +1,159 @@
+# FEH Extractor
+
+Extract the data of [Fire Emblem Heroes](https://fire-emblem-heroes.com/) (FEH) from its game files and export it
+as JSON files, along with the images (unit portraits, skill icons...) needed by the consumers of that data.
+
+## Goal
+
+Rebuild what [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json) provides: a JSON dump of
+the game assets, one file per asset file, mirroring the asset tree (`files/assets/Common/SRPG/Person/v0709a_wind.json`
+...). HertzDevil's extraction code is not public, and the repo has not been updated since October 2023 (version
+7.9), so the newer game mechanics have no schema there.
+
+The data then feeds the other projects:
+
+- [feh-data](https://github.com/matxx/feh-data): JSON files served through S3 + CloudFront
+- [feh-peeler](https://github.com/matxx/feh-peeler): the [feh-peeler.com](https://feh-peeler.com) website
+
+### Output layers
+
+1. **Raw layer**: a lossless, field-by-field dump of the binary structures. It follows HertzDevil's schemas where
+   they exist (for compatibility and comparison) and extends them for the structures added since 7.9.
+   It is easy to diff between versions.
+2. **Normalized layer**: the raw files merged across updates, with enums decoded (`weapon_type: 10` → a name),
+   empty skill slots dropped and texts localized, ready for `feh-data`/`feh-peeler`.
+
+## Sources
+
+### Game files
+
+| What | Folder | Notes |
+| --- | --- | --- |
+| Files shipped with the app | `base.apk/assets/` | Inside the APK |
+| Downloaded data | `files/assets/` | After the install, the app downloads most of its data (~7.9 GB in 10.9) |
+
+Asset tree (`files/assets/`):
+
+- `Common/`: language-independent data
+  - `SRPG/Person/*.bin.lz`: heroes, `SRPG/Enemy/`: enemies, `SRPG/Skill/`: skills, `SRPGMap/`: maps...
+  - `Face/<face_dir>/`: unit portraits (`Face.png`, `Face_FC.png`, `BtlFace_BU.png`, `BtlFace_BU_D.png`);
+    `face_dir` comes from the hero data
+  - `UI/Skill_Passive1.png` … `Skill_Passive17.png`: skill icon sprite sheets
+  - some folders have obfuscated names (`W7hP8wOezxH`, `kJl2iE_x93`...): still to be explored
+- `USEN/`, `EUFR/`, `JPJA/`...: localized messages (`Message/`), one folder per language
+- `SnZ77WFq/`, `V9GiILGz/`: obfuscated folders, still to be explored
+
+Images use a `.png` extension but are WebP files.
+
+### File format
+
+`.bin.lz` files are XOR-encrypted, and usually LZ11-compressed (header byte `0x17`; `0x04` is encryption only).
+They are opened with [HertzDevil/feh-bin](https://github.com/HertzDevil/feh-bin) (`Feh::Bin`), see
+`FehExtractor::Tool::Decompresser`. Once decompressed, a file is a 0x20-byte header, a body, a pointer table and a
+string table; most fields are XOR-obfuscated with per-field keys.
+
+### Prior work
+
+- [pival13/FehWikiBot](https://github.com/pival13/FehWikiBot) (Python, use the latest `dev` branch): the scripts
+  that create/update the pages of the [FEH Wiki](https://feheroes.fandom.com/wiki/) from the game assets. Its
+  readers know the layout of every binary structure: this is the main reference, and the readers of this repo are
+  a Ruby port of them (decompression through `feh-bin`).
+- [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json): the target JSON schemas.
+- Reverse engineering notes:
+  - [User:HertzDevil](https://feheroes.fandom.com/wiki/User:HertzDevil)
+  - [User:Pival13](https://feheroes.fandom.com/wiki/User:Pival13)
+  - [User:RainThunder0](https://feheroes.fandom.com/wiki/User:RainThunder0?profile=no) (third wiki admin, has a bot
+    but nothing public: [RainThunder](https://github.com/RainThunder?tab=repositories))
+
+> [!WARNING]
+> This project only reads the game files. Never run FehWikiBot against the Fandom wiki.
+
+## Images
+
+- **Units**: portraits are in `Common/Face/<face_dir>/`. They are not in any sprite sheet, so they must be
+  converted (WebP → the format the website needs) and uploaded somewhere, most likely the S3 bucket + CloudFront
+  already used by `feh-data`.
+- **Skills**: no upload per skill is needed: `feh-peeler` reads the `Common/UI/Skill_Passive<n>.png` sprite sheets
+  and only needs the `icon_id` of each skill. The sheets have no `.plist`, so their layout is documented here and in
+  `FehExtractor::Skills::IconSheet`:
+  - every sheet is 1024×1024 and holds a 13×13 grid of 76×76 icons, from the top left corner (the last 36 px of
+    each side are empty), so 169 icons per sheet;
+  - icons are numbered left to right, top to bottom, sheet after sheet: `sheet = icon_id / 169 + 1`,
+    `x = (icon_id % 169) % 13 * 76`, `y = (icon_id % 169) / 13 * 76`;
+  - 17 sheets in 10.9, 18 in 11.0.
+
+### Asset quality
+
+The app offers 3 quality levels for its downloaded assets. Only images, sounds and videos change, plus the
+`.bin.lz` files of the obfuscated `Common/` folders (`jdbBK8U3mTb`, `nyQbIm8G1Om`, `kJl2iE_x93`, `W7hP8wOezxH`,
+595 files in 11.0): they are encrypted but not LZ11-compressed, 5 to 9 times bigger in the high quality, and
+probably hold images. All the other `.bin.lz` files (`SRPG/`, `SRPGMap/`, messages...) are identical in every
+quality.
+
+In the low quality, portraits are half size (800×960 instead of 1600×1920) and the sprite sheets keep their size
+but are heavily compressed. Extracting the data works with any quality; images must only be uploaded from the high
+quality.
+
+## Setup
+
+- Ruby 3.4.1 (`bundle install`)
+- Environment variables (see `.env.example`):
+
+| Variable | Description |
+| --- | --- |
+| `FEH_ASSETS_ROOT` | Folder holding `files/assets/` (the data folder of the app) |
+| `FEH_APK_ROOT` | Folder holding `base.apk/assets/` (the extracted APK) |
+
+## Usage
+
+```sh
+bin/dump "$FEH_ASSETS_ROOT/files/assets/Common/SRPG/Person/v1009a_color.bin.lz"
+bin/export
+```
+
+`bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):
+
+| File | Content |
+| --- | --- |
+| `skills.json` | Every skill: `id` (`SID_...`, the id used by feh-data) and `icon_id` (its icon on the `Skill_Passive<n>.png` sheets) |
+
+```ruby
+require_relative 'lib/feh_extractor'
+
+FehExtractor::Readers::Units::HeroReader.from_assets('v1009a_color').object
+FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompressed bytes
+```
+
+| Module | Content |
+| --- | --- |
+| `Tool` | Decompression, enum tables (`Globals`), time helpers (`Misc`) |
+| `Readers` | Base readers (`Reader`, `IReader`), then one reader per kind of `.bin.lz` file, in `lib/feh_extractor/readers/` |
+| `Readers::Lang` | Messages |
+| `Readers::Units` | Heroes, enemies, resplendent heroes |
+| `Readers::Skills` | Skills, refines, seals, captain skills, skill abilities/limits/timings |
+| `Readers::Stages` | Maps, terrains, story, chain challenges, tactics drills, heroic ordeals... |
+| `Readers::Events` | TT, VG, FB, HoF, MS, PoL, HJ, SD, BW, SS, AAB, UW, YTS, DG |
+| `Readers::Others` | Accessories, structures, consumables, focuses, sounds, combat manuals |
+| `Readers::Utility` | Rewards |
+| `Skills` | Skill icon positions on the sprite sheets (`IconSheet`) |
+| `Exports` | The exports written by `bin/export` |
+
+A reader reads every `.bin.lz` file of its `base_path` folder, or only those matching its `file_pattern`
+(`TerrainReader` reads only `Common/SRPG/Terrain.bin.lz`).
+
+## Development
+
+- Style: [Ruby Style Guide](https://rubystyle.guide/), enforced by RuboCop (`bundle exec rubocop`). The
+  configuration keeps RuboCop's defaults; `.rubocop_todo.yml` lists the offenses of the copied readers (long
+  parsing methods mirroring the binary layouts), to be removed one by one.
+- Tests: `bundle exec rspec`. Specs reading the game files are skipped when `FEH_ASSETS_ROOT` is not set.
+- Indentation and newlines: `.editorconfig`.
+
+## Roadmap
+
+1. Readers ported from FehWikiBot, decompression through `feh-bin` (identical output on the 13,722 `.bin.lz`
+   files of 10.9).
+2. Raw JSON export, aligned on HertzDevil's schemas; schemas for the structures added since 7.9.
+3. Normalized export for `feh-data`.
+4. Images: unit portraits upload to S3, skill icon coordinates on the sprite sheets.
+5. Update to 11.0 and diff between versions.
