@@ -17,6 +17,8 @@ module FehExtractor
         [:bool, 'refresher', 0xFF], [:skip, 0x08],
         [:stats, 'base_stats'], [:stats, 'growth_rates'], [:read_skills, 'skills'],
       ].freeze
+      # Size in the struct of the fields read by methods (for the docs), with the latest layout (15 skill slots).
+      FIELD_SIZES = { read_legendary: 0x08, read_dragonflowers: 0x08, read_skills: 0x08 * 15 * 5 }.freeze
       LEGENDARY_FIELDS = [
         [:string, 'duo_skill_id'], [:stats, 'bonus_effect'],
         [:u8, 'kind', 0x21], [:u8, 'element', 0x05], [:u8, 'bst', 0x0F], [:bool, 'pair_up', 0x80],

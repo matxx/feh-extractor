@@ -157,6 +157,10 @@ A reader reads every `.bin.lz` file of its `base_path` folder, or only those mat
   parsing methods mirroring the binary layouts), to be removed one by one.
 - Tests: `bundle exec rspec`. Specs reading the game files are skipped when `FEH_ASSETS_ROOT` is not set.
 - Indentation and newlines: `.editorconfig`.
+- Documentation: `docs/` holds the reverse-engineering notes, published as the wiki of the repository by the `wiki`
+  workflow on each push to `main` that changes it. `Home.md`, `File-format.md` and `Data-types.md` are written by
+  hand; `bin/docs` generates `docs/formats/` (one page per `AssetsJson` format: field offsets, types, JSON names and
+  XOR keys, plus the comment of the class) and `_Sidebar.md`. Run it after changing a format.
 
 ## Roadmap
 
