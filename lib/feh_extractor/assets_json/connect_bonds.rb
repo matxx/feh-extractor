@@ -2,13 +2,13 @@
 
 module FehExtractor
   module AssetsJson
-    # Binding Worlds (`connect_bonds`). `unknown1` is a pointer to an undocumented struct, dumped as its raw offset
-    # like HertzDevil did.
+    # Binding Worlds (`connect_bonds`). `unknown1` is a pointer to an undocumented struct, dumped as its offset in
+    # the decompressed file (header included: pointer + 0x20) like HertzDevil did.
     class ConnectBonds < Base
       include StageCommon
 
       FIELDS = [
-        [:string, 'id_tag'], [:read_avail, 'avail'], [:read_start_units, 'start_units'], [:u64, 'unknown1'],
+        [:string, 'id_tag'], [:read_avail, 'avail'], [:read_start_units, 'start_units'], [:read_offset, 'unknown1'],
         [:read_enclosures, 'enclosures'], [:read_daily_bonuses, 'daily_bonuses'], [:read_unknown2, 'unknown2'],
       ].freeze
       ENCLOSURE_FIELDS = [
@@ -39,6 +39,8 @@ module FehExtractor
         read_fields([[:u8, 'rarity', 0x72], [:u8, 'lv', 0x0A]])
         finish
       end
+
+      def read_offset(key) = insert(key, get_long + 0x20)
 
       def read_unknown2(key)
         return unless read_object(key)

@@ -3,6 +3,9 @@
 module FehExtractor
   module AssetsJson
     # Hall of Forms (`idol_tower`). Since 7.9: `chambers.list[].skill_id_num_min` (-1, or the `id_num` of a skill).
+    #
+    # Layouts: before v0908a, a chamber has no `skill_id_num_min` (nor the 4 bytes after it, `CHAMBER_FIELDS_0700`);
+    # from v0908a, `CHAMBER_FIELDS`.
     class IdolTower < Base
       include StageCommon
 
@@ -16,10 +19,12 @@ module FehExtractor
         [:string, 'id_tag'], [:skip, 0x08], [:u32, 'id_num', 0xAC3AB736], [:u8, 'difficulty', 0xCB],
         [:u8, 'rarity', 0x69], [:u16, 'true_lv', 0x6E], [:u16, 'hp_factor', 0x1618], [:skip, 0x06],
         [:bool, 'generic_foes', 0xD3], [:bool, 'fixed_classes', 0x3B], [:bool, 'allow_refines', 0x7F],
-        [:u8, 'passive_count', 0x42], [:u32, 'passive_min_sp', 0x4B722738], [:i32, 'skill_id_num_min', 0x00138A93],
+        [:u8, 'passive_count', 0x43], [:u32, 'passive_min_sp', 0x4B722738], [:i32, 'skill_id_num_min', 0x00138A93],
         [:skip, 0x04], [:read_chamber_reward, 'reward'], [:u32, 'payload_size', 0xAE4D663F], [:skip, 0x04],
         [:read_suffixes, 'reward_id_suffix'],
       ].freeze
+      # Before v0908a.
+      CHAMBER_FIELDS_0700 = (CHAMBER_FIELDS[0, 13] + CHAMBER_FIELDS[15..]).freeze
       DAILY_FIELDS = [
         [:read_daily_reward, 'reward'], [:u32, 'payload_size', 0x33287F60], [:skip, 0x04], [:string, 'reward_id'],
         [:skip, 0x10],
@@ -41,7 +46,10 @@ module FehExtractor
         finish
       end
 
-      def read_chambers(key) = read_list_header(key, 0x6AC1C456, CHAMBER_FIELDS)
+      def read_chambers(key)
+        read_list_header(key, 0x6AC1C456, AssetsJson.before?('0908a') ? CHAMBER_FIELDS_0700 : CHAMBER_FIELDS)
+      end
+
       def read_daily_bonuses(key) = read_list_header(key, 0x35F7601A, DAILY_FIELDS)
       def read_chamber_reward(key) = read_reward_payload(key, size_xor: 0xAE4D663F)
       def read_daily_reward(key) = read_reward_payload(key, size_xor: 0x33287F60)

@@ -4,7 +4,9 @@ module FehExtractor
   module AssetsJson
     # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6).
     #
-    # Layouts: before v0710a (7.0...7.9), 14 skill slots per rarity and no `ae_reinforcement`.
+    # Layouts: before v0710a (7.0...7.9), 14 skill slots per rarity; from v0710a, 15. `ae_reinforcement` (bit 0x02
+    # of the flags byte that holds `ae_extra`) marks the Aether Raids reinforcement heroes, introduced in book 9 with
+    # Rune: it is dumped from v0900a (9.0), the first update where a hero has it set.
     class Person < Base
       FIELDS = [
         [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],
@@ -38,7 +40,7 @@ module FehExtractor
         read_fields(LEGENDARY_FIELDS)
         flags = get_byte(0x24)
         insert('ae_extra', flags.allbits?(0x01))
-        insert('ae_reinforcement', flags.allbits?(0x02)) unless AssetsJson.before?('0710a')
+        insert('ae_reinforcement', flags.allbits?(0x02)) unless AssetsJson.before?('0900a')
         finish
       end
 

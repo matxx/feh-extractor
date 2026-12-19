@@ -4,6 +4,9 @@ Files: `files/assets/Common/SRPG/IdolTower/*.bin.lz`, dumped by `IdolTower`.
 
 Hall of Forms (`idol_tower`). Since 7.9: `chambers.list[].skill_id_num_min` (-1, or the `id_num` of a skill).
 
+Layouts: before v0908a, a chamber has no `skill_id_num_min` (nor the 4 bytes after it, `CHAMBER_FIELDS_0700`);
+from v0908a, `CHAMBER_FIELDS`.
+
 ## `CHAMBER_FIELDS`
 
 | Offset | Type | JSON field | XOR key |
@@ -19,11 +22,33 @@ Hall of Forms (`idol_tower`). Since 7.9: `chambers.list[].skill_id_num_min` (-1,
 | 0x20 | `bool` | `generic_foes` | 0xD3 |
 | 0x21 | `bool` | `fixed_classes` | 0x3B |
 | 0x22 | `bool` | `allow_refines` | 0x7F |
-| 0x23 | `u8` | `passive_count` | 0x42 |
+| 0x23 | `u8` | `passive_count` | 0x43 |
 | 0x24 | `u32` | `passive_min_sp` | 0x4B722738 |
 | 0x28 | `i32` | `skill_id_num_min` | 0x00138A93 |
 | 0x2C | padding / unknown (4 bytes) |  |  |
 | 0x30 | see `read_chamber_reward` | `reward` |  |
+| ? | `u32` | `payload_size` | 0xAE4D663F |
+| ? | padding / unknown (4 bytes) |  |  |
+| ? | see `read_suffixes` | `reward_id_suffix` |  |
+
+## `CHAMBER_FIELDS_0700`
+
+| Offset | Type | JSON field | XOR key |
+| --- | --- | --- | --- |
+| 0x00 | ID string pointer | `id_tag` |  |
+| 0x08 | padding / unknown (8 bytes) |  |  |
+| 0x10 | `u32` | `id_num` | 0xAC3AB736 |
+| 0x14 | `u8` | `difficulty` | 0xCB |
+| 0x15 | `u8` | `rarity` | 0x69 |
+| 0x16 | `u16` | `true_lv` | 0x006E |
+| 0x18 | `u16` | `hp_factor` | 0x1618 |
+| 0x1A | padding / unknown (6 bytes) |  |  |
+| 0x20 | `bool` | `generic_foes` | 0xD3 |
+| 0x21 | `bool` | `fixed_classes` | 0x3B |
+| 0x22 | `bool` | `allow_refines` | 0x7F |
+| 0x23 | `u8` | `passive_count` | 0x43 |
+| 0x24 | `u32` | `passive_min_sp` | 0x4B722738 |
+| 0x28 | see `read_chamber_reward` | `reward` |  |
 | ? | `u32` | `payload_size` | 0xAE4D663F |
 | ? | padding / unknown (4 bytes) |  |  |
 | ? | see `read_suffixes` | `reward_id_suffix` |  |

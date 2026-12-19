@@ -2,8 +2,8 @@
 
 Files: `files/assets/Common/SRPG/ConnectBonds/*.bin.lz`, dumped by `ConnectBonds`.
 
-Binding Worlds (`connect_bonds`). `unknown1` is a pointer to an undocumented struct, dumped as its raw offset
-like HertzDevil did.
+Binding Worlds (`connect_bonds`). `unknown1` is a pointer to an undocumented struct, dumped as its offset in
+the decompressed file (header included: pointer + 0x20) like HertzDevil did.
 
 ## `DAILY_FIELDS`
 
@@ -44,7 +44,7 @@ like HertzDevil did.
 | 0x00 | ID string pointer | `id_tag` |  |
 | 0x08 | see `read_avail` | `avail` |  |
 | ? | see `read_start_units` | `start_units` |  |
-| ? | `u64` | `unknown1` |  |
+| ? | see `read_offset` | `unknown1` |  |
 | ? | see `read_enclosures` | `enclosures` |  |
 | ? | see `read_daily_bonuses` | `daily_bonuses` |  |
 | ? | see `read_unknown2` | `unknown2` |  |
