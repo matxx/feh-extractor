@@ -29,6 +29,14 @@ module FehExtractor
           'unit cannot counterattack' => { 'type' => 'prevent_counter', 'who' => 'unit' },
           'unit transforms' => { 'type' => 'transform' },
           'removes the condition to transform' => { 'type' => 'always_transform' },
+          'foe cannot recover HP during or after combat' => { 'type' => 'prevent_heal', 'who' => 'foe' },
+          "neutralizes foe's \"reduces damage by X%\" effects from non-Special skills" =>
+            { 'type' => 'neutralize', 'what' => 'foe_non_special_damage_reduction' },
+          'disables foe\'s skills that "calculate damage using the lower of foe\'s Def or Res"' => { 'type' => 'disable_lower_def_res' },
+          "foe can counterattack before unit's first attack" => { 'type' => 'foe_vantage' },
+          "calculates damage using foe's Res" => { 'type' => 'target_res' },
+          'unit can move to a space adjacent to that ally' => { 'type' => 'warp', 'within' => 1, 'of' => 'that_ally' },
+          'inflicts status on those foes preventing counterattacks' => { 'type' => 'prevent_counter', 'who' => 'those_foes' },
           'calculates each stat penalty independently' => { 'type' => 'stat_penalty_independent' },
           "skill effect's Range is determined by unit's weapon's Range" => { 'type' => 'range_from_weapon' },
           "reduces damage from foe's first attack to a maximum of 1" => { 'type' => 'first_attack_damage_cap', 'value' => 1 },
@@ -97,7 +105,7 @@ module FehExtractor
            ->(m) { { 'type' => 'effective', 'against' => Conditions.list(m[:classes]) } },],
           [/\AGrants (?<stats>#{STATS})\+(?<n>\d+)\z/o,
            ->(m) { { 'type' => 'stats', 'stats' => Vocabulary.stats(m[:stats]), 'value' => m[:n].to_i } },],
-          [/\A(?<verb>grants|inflicts) (?<kind>bonus|penalty) (?:to|on) (?<target>.+?)'s (?<stats>#{STATS}) = (?<expr>.+)\z/io,
+          [/\A(?<verb>grants|inflicts) (?<kind>bonus|penalty) (?:to|on) (?:(?<target>.+?)'s )?(?<stats>#{STATS})(?<during> during combat)? = (?<expr>.+)\z/io,
            ->(m) { formula_change(m) },],
           [/\A(?<who>unit )?deals \+(?<n>#{AMOUNT}) damage(?<per> per attack)?\z/io,
            ->(m) { { 'type' => 'damage', 'value' => Vocabulary.amount(m[:n]) } },],
@@ -201,10 +209,20 @@ module FehExtractor
           [/\Agrants an additional \+(?<n>\d+) to each corresponding stat for (?<target>.+)\z/i,
            ->(m) { { 'type' => 'additional_bonus', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } },],
           [/\A(?:unit )?deals (?<n>\d+) damage to (?<target>.+)\z/i, ->(m) { { 'type' => 'fixed_damage', 'value' => m[:n].to_i, 'target' => Targets.parse(m[:target]) } }],
+          [/\A(?:grants )?Special cooldown charge \+(?<n>#{AMOUNT}) to (?<target>unit|foe)\z/io,
+           ->(m) { { 'type' => 'special_charge', 'value' => Vocabulary.amount(m[:n]), 'target' => Targets.parse(m[:target]) } },],
+          [/\AEnables ?(?<keyword>#{KEYWORD}) ?during turns (?<from>\d+) through (?<to>\d+)\z/io,
+           ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]), 'turns' => [m[:from].to_i, m[:to].to_i] } },],
+          [/\Aenables unit to use ?(?<keyword>#{KEYWORD}) ?on ally\z/io, ->(m) { { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]) } }],
+          [/\Arestores (?<n>\d+)% of (?<who>unit|target)'s maximum HP\z/i, ->(m) { { 'type' => 'heal', 'value' => { 'percent' => m[:n].to_i, 'of' => m[:who], 'stat' => 'hp' }, 'target' => Targets.parse(m[:who]) } }],
+          [/\A(?:unit )?deals damage = (?<expr>.+?)(?<special> when Special triggers)?\z/i,
+           ->(m) { { 'type' => m[:special] ? 'special_damage' : 'damage', 'value' => Values.parse(m[:expr]) } },],
+          [/\Areduces damage from (?<source>.+?) by (?<additional>an additional )?(?<expr>.+)\z/i,
+           ->(m) { { 'type' => 'damage_reduction', 'value' => Values.parse(m[:expr]), 'from' => m[:source], 'additional' => !m[:additional].nil? } },],
           [/\AEffect: ?(?<keyword>#{KEYWORD})\z/io, lambda { |m|
             { 'type' => 'keyword', 'keyword' => Vocabulary.keyword(m[:keyword]) }
           },],
-          [/\A(?<verb>grants|inflicts) (?<items>.+?) (?:to|on) (?<target>.+)\z/io, ->(m) { grant(m) }],
+          [/\A(?<verb>grants|inflicts) (?<items>.+?)(?: |(?<=】))(?:to|on) (?<target>.+)\z/io, ->(m) { grant(m) }],
           [/\A(?<verb>grants|inflicts) (?<items>.+?)\z/io, ->(m) { grant(m, implicit: true) }],
           [/\Aunit makes a guaranteed follow-up attack\z/i, ->(_) { { 'type' => 'follow_up', 'who' => 'unit' } }],
           [/\Afoe cannot make a follow-up attack\z/i, ->(_) { { 'type' => 'prevent_follow_up', 'who' => 'foe' } }],
@@ -233,7 +251,7 @@ module FehExtractor
 
         # `grants Atk+5,【Null Follow-Up】, and Deep Wounds to unit`
         def grant(match, implicit: false)
-          items = Text.split_top_level(match[:items], /,? and |, ?/).map { |item| item(item) }
+          items = Text.split_top_level(match[:items], /,? and(?= |【) ?|, ?/).map { |item| item(item) }
           return if items.any?(&:nil?)
 
           verb = match[:verb].downcase
@@ -272,9 +290,15 @@ module FehExtractor
         end
 
         def formula_change(match)
-          { 'type' => match[:kind].downcase == 'bonus' ? 'grant' : 'inflict',
-            'items' => [{ 'stats' => Vocabulary.stats(match[:stats]), 'value' => Values.parse(match[:expr]) }],
-            'target' => Targets.parse(match[:target]), }
+          bonus = match[:kind].downcase == 'bonus'
+          node = { 'type' => bonus ? 'grant' : 'inflict',
+                   'items' => [{ 'stats' => Vocabulary.stats(match[:stats]), 'value' => Values.parse(match[:expr]) }],
+                   'target' => if match[:target]
+                                 Targets.parse(match[:target])
+                               else
+                                 { 'who' => bonus ? 'unit' : 'foe' }
+                               end, }
+          match[:during] ? node.merge('scope' => 'combat') : node
         end
       end
     end

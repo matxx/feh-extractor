@@ -33,7 +33,7 @@ module FehExtractor
         'During combat' => 'combat',
         'When Special triggers' => 'special_triggers',
       }.freeze
-      TIMING = /\A(?<timing>#{Regexp.union(TIMINGS.keys)}), /i
+      TIMING = /\A(?<timing>#{Regexp.union(TIMINGS.keys).source}), /i
       # a timing that follows the conditions: `If unit's HP = 100%, when Canto triggers, ...`
       LATE_TIMINGS = {
         'after combat' => 'after_combat', 'when Canto triggers' => 'canto_triggers',
@@ -47,10 +47,12 @@ module FehExtractor
         'during combat' => 'combat',
         'through its next action' => 'next_action',
         'through their next actions' => 'next_action',
+        'through their next action' => 'next_action',
+        'before their first attack' => 'before_first_attack',
         'for 1 turn' => 'turn',
         'after combat' => 'after_combat',
       }.freeze
-      SCOPE = /(?: |(?<=】))(?<scope>#{Regexp.union(SCOPES.keys)})\z/
+      SCOPE = /(?: |(?<=】))(?<!during or )(?<scope>#{Regexp.union(SCOPES.keys)})\z/
       NOTES = {
         'Only highest value applied. Does not stack.' => 'no_stack',
         'only highest value applied; does not stack' => 'no_stack',
@@ -72,6 +74,7 @@ module FehExtractor
           'canto_remaining_plus_1',
         'Calculates damage from staff like other weapons' => 'staff_full_damage',
         'Unit can use the following【Style】:' => 'style_intro',
+        'Only highest value applied; does not stack' => 'no_stack',
         'Resets at end of combat' => 'resets_after_combat',
         'Once used, Duo Skill cannot be activated again right away' => 'duo_cooldown',
         'Once used, this Style cannot be used for two turns' => 'style_cooldown_2_turns',
@@ -84,7 +87,8 @@ module FehExtractor
       RULE = /\A#{Regexp.union(
         'Cannot move through spaces within', 'Unit suffers a counterattack if any', "Unit's negative effects that last",
         'Unit cannot move or attack structures', 'If unit can transform, transformation effects gain', 'Once used, ',
-        'Does not trigger', 'Effect cannot be triggered',
+        'Does not trigger', 'Effect cannot be triggered', 'If unit uses Cadenza', "Unit's space before movement",
+        'Unit cannot move, ', 'When a foe triggers both', 'Using this skill has no effect', 'While unit lives',
       )}/
 
       module_function
@@ -120,14 +124,13 @@ module FehExtractor
       def sentence(text)
         body = text.delete_suffix('.')
         return { 'notes' => [note(body[1...-1])] } if body.start_with?('(') && Text.matching_open(body)&.zero?
-        return { 'rule' => RULES[body] } if RULES.key?(body)
         return { 'rule' => 'text', 'text' => body } if body.match?(RULE)
         if body.start_with?('(') && (close = Text.closing_paren(body))
           return { 'notes' => [note(body[1...close])], **sentence(body[(close + 1)..].strip) }
         end
 
         body, notes = split_notes(body)
-        node = clause(body)
+        node = RULES.key?(body.sub(' + 1', '+1')) ? { 'rule' => RULES[body.sub(' + 1', '+1')] } : clause(body)
         node['notes'] = notes.map { |group| note(group) } if notes.any?
         node
       end
@@ -144,15 +147,24 @@ module FehExtractor
           text = match.post_match
         end
         condition, text = split_condition(text)
-        if condition && (late = LATE_TIMING.match(condition))
-          node['timing'] ||= LATE_TIMINGS.fetch(late[:timing])
-          condition = late.pre_match
-        end
-        node['if'] = Conditions.parse(condition) if condition
+        node['if'] = condition(condition, node) if condition
         text, *also = Text.split_top_level(text, /, and also, |,? and (?=if |after combat, |at start of combat, )/)
         node['effects'] = effects(text, node)
         node['also'] = also.map { |part| clause(part) } if also.any?
         node
+      end
+
+      # `unit's HP ≥ 25% at start of combat, after combat, if unit attacked`: a timing between two conditions
+      def condition(text, node)
+        if (late = LATE_TIMING.match(text))
+          node['timing'] ||= LATE_TIMINGS.fetch(late[:timing])
+          return Conditions.parse(late.pre_match)
+        end
+        if (middle = /, (?<timing>#{Regexp.union(LATE_TIMINGS.keys).source}), if (?<rest>.+)\z/.match(text))
+          node['timing'] ||= LATE_TIMINGS.fetch(middle[:timing])
+          return { 'all' => [Conditions.parse(middle.pre_match), Conditions.parse(middle[:rest])] }
+        end
+        Conditions.parse(text)
       end
 
       def split_condition(text)

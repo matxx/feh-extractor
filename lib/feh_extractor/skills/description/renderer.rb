@@ -89,6 +89,10 @@ module FehExtractor
           when 'status_active' then "[#{node['status']}] on #{who}"
           when 'range' then "#{who} range #{node['range']}"
           when 'potent_check' then "Spd check -#{node['spd']} allows a follow-up"
+          when 'stat_check' then "a skill compares #{node['stat'].capitalize}"
+          when 'variable' then "#{node['var']} #{node['op']} #{node['value']}"
+          when 'assist_used' then "#{node['kinds'].join('/')} Assist used#{' by or on {unit}' if node['targets_unit']}"
+          when 'weapon' then "#{who} #{'not ' if node['negated']}#{node['weapons'].join('/')}"
           when 'text' then node['text']
           else "#{who} #{node['type'].tr('_', ' ')}".strip
           end
@@ -117,6 +121,11 @@ module FehExtractor
           when 'damage_reduction' then damage_reduction(node)
           when 'heal' then "#{target(node['target'])} heal #{node['value']}"
           when 'effective' then "effective vs #{node['against'].join('/')}"
+          when 'phantom_stat' then "#{WHO[node['who']]} #{node['stat'].capitalize} counts as +#{node['value']} when compared"
+          when 'prevent_counter', 'prevent_follow_up', 'follow_up', 'attacks_twice', 'prevent_special'
+            "#{WHO.fetch(node['who'].to_s, node['who'])} #{node['type'].tr('_', ' ')}".strip
+          when 'extra_movement' then "#{target(node['target'])} +#{node['value']} movement"
+          when 'warp' then "warp ≤#{node['within']}#{" of #{WHO.fetch(node['of'], node['of'])}" if node['of']}"
           when 'text' then node['text']
           else node['type'].tr('_', ' ') + (node['what'] ? " #{node['what'].tr('_', ' ')}" : '')
           end

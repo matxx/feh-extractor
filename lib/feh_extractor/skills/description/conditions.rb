@@ -104,6 +104,18 @@ module FehExtractor
            ->(m) { { 'type' => 'near_foe', 'who' => 'unit', 'rows' => m[:rows].to_i, 'columns' => m[:rows].to_i } },],
           [/\A(?<who>unit's or ally's|ally's) (?<stat>Atk|Spd|Def|Res) #{COMPARE} foe's (?:Atk|Spd|Def|Res)\z/o,
            ->(m) { { 'type' => 'stat_compare', 'who' => m[:who].delete("'s").sub(' or ally', '_or_ally'), 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'other' => 'foe', 'other_stat' => Vocabulary.stats(m[:stat]).first } },],
+          [/\Aany foes? within (?<rows>\d+) rows or \d+ columns centered on unit ha(?:ve|s) (?<stat>Atk|Spd|Def|Res|HP) #{COMPARE} unit's (?:Atk|Spd|Def|Res|HP)(?:(?<sign>[+-])(?<n>\d+))?\z/o,
+           ->(m) { { 'type' => 'foe_in_area_stat', 'rows' => m[:rows].to_i, 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'plus' => (m[:n].to_i * (m[:sign] == '-' ? -1 : 1)) } },],
+          [/\Aany foe's (?<stat>Atk|Spd|Def|Res|HP) #{COMPARE} unit's (?:Atk|Spd|Def|Res|HP)(?:(?<sign>[+-])(?<n>\d+))? and that foe is adjacent to another foe\z/o,
+           ->(m) { { 'type' => 'foe_stat_adjacent_foe', 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op], 'plus' => (m[:n].to_i * (m[:sign] == '-' ? -1 : 1)) } },],
+          [/\Aa bonus granted by a skill like Rally or Hone is active on unit\z/, ->(_) { { 'type' => 'rally_bonus_active', 'who' => 'unit' } }],
+          [/\A(?:unit's )?Special cooldown count is at its maximum value after combat\z/, ->(_) { { 'type' => 'special_cooldown_max', 'who' => 'unit', 'at' => 'after_combat' } }],
+          [/\Aunit receives consecutive attacks(?: and foe uses (?:an? )?(?<weapons>[a-z ,]+))?\z/,
+           ->(m) { { 'type' => 'consecutive_attacks', 'weapons' => m[:weapons] && list(m[:weapons]) }.compact },],
+          [/\A#{WHO} can (?:perform|make) a follow-up attack\z/o, ->(m) { { 'type' => 'can_follow_up', 'who' => m[:who] } }],
+          [/\Aunit initiates combat after an ally has already acted\z/, ->(_) { { 'type' => 'initiates_after_ally_acted' } }],
+          [/\A(?<weapons>[a-z ,]+?) foe initiates combat against an ally within (?<spaces>\d+) spaces of unit\z/,
+           ->(m) { { 'type' => 'foe_attacks_ally', 'weapons' => list(m[:weapons]), 'within' => m[:spaces].to_i } },],
           [/\Aattacking in Aether Raids\z/, ->(_) { { 'type' => 'aether_raids_attack' } }],
           [/\A#{WHO} attacked\z/o, ->(m) { { 'type' => 'attacked', 'who' => m[:who] } }],
           [/\A#{WHO} deals damage to (?:foe|unit)(?: during combat)?\z/o, lambda { |m|
@@ -141,7 +153,7 @@ module FehExtractor
         module_function
 
         def parse(text)
-          text = text.strip.delete_suffix(' during combat')
+          text = text.strip.sub(/(?<! or) during combat\z/, '')
           text, notes = Text.strip_trailing_groups(text)
           node = parse_text(text)
           notes.any? ? node.merge('notes' => notes) : node

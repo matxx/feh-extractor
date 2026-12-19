@@ -14,7 +14,7 @@ module FehExtractor
           'those foes' => 'those_foes', 'those units' => 'those_units', 'unit or ally' => 'unit_or_ally',
           'unit and target ally or unit and targeting ally' => 'unit_and_target', 'unit and target ally' => 'unit_and_target',
           'target ally or targeting ally' => 'target_ally', 'unit and those allies' => 'unit_and_those_allies',
-          'unit and all allies' => 'unit_and_allies', 'foes' => 'foes', 'allies' => 'allies', 'nearest foes' => 'nearest_foes',
+          'unit and all allies' => 'unit_and_allies', 'nearest ally' => 'nearest_ally', 'closest foes' => 'nearest_foes', 'foes' => 'foes', 'allies' => 'allies', 'nearest foes' => 'nearest_foes',
         }.freeze
 
         AREA = '(?:within (?<spaces>\d+) spaces? of (?<of>unit|foe|target|that foe|target ally)|' \
@@ -38,6 +38,8 @@ module FehExtractor
           [/\A(?<who>ally|foe)(?: on the enemy team)? with the highest (?<stats>(?:HP|Atk|Spd|Def|Res)(?:\+(?:Atk|Spd|Def|Res))*)(?: total)?\z/,
            ->(m) { { 'who' => m[:who], 'highest' => m[:stats].split('+').map { |stat| Vocabulary::STAT_NAMES.fetch(stat) } } },],
           [/\A(?<who>allies|foes) in cardinal directions of unit\z/, ->(m) { { 'who' => m[:who], 'cardinal' => true } }],
+          [/\A(?<who>foes) in cardinal directions with (?<stat>Atk|Spd|Def|Res) (?<op>[<>≤≥]) unit's (?:Atk|Spd|Def|Res)\z/,
+           ->(m) { { 'who' => m[:who], 'cardinal' => true, 'filter' => { 'stat' => Vocabulary.stats(m[:stat]).first, 'op' => m[:op] } } },],
           [/\Anearest foes within (?<spaces>\d+) spaces(?: of (?<of>unit|both unit and target))?\z/,
            ->(m) { { 'who' => 'nearest_foes', 'within' => m[:spaces].to_i, 'of' => m[:of] }.compact.reject { |_, v| v == 'unit' } },],
           [/\A(?<include>unit) and adjacent (?<who>allies)\z/, :adjacent],
