@@ -102,13 +102,14 @@ quality.
 | Variable | Description |
 | --- | --- |
 | `FEH_ASSETS_ROOT` | Folder holding `files/assets/` (the data folder of the app) |
-| `FEH_APK_ROOT` | Folder holding `base.apk/assets/` (the extracted APK) |
+| `FEH_APK_ROOT` | Extracted APK: folder holding `base.apk/assets/` (APK bundle) or `assets/` (single APK) |
 
 ## Usage
 
 ```sh
 bin/dump "$FEH_ASSETS_ROOT/files/assets/Common/SRPG/Person/v1009a_color.bin.lz"
 bin/export
+bin/export_assets_json path/to/feh-assets-json
 ```
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):
@@ -116,6 +117,13 @@ bin/export
 | File | Content |
 | --- | --- |
 | `skills.json` | Every skill: `id` (`SID_...`, the id used by feh-data) and `icon_id` (its icon on the `Skill_Passive<n>.png` sheets) |
+
+`bin/export_assets_json` writes the raw JSON dumps in the layout of
+[HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json), under `files/assets/` of the given folder
+(same paths as the assets, `.json` instead of `.bin.lz`): the messages of `files/assets/` and `base.apk/assets/`, and
+every `Common/` file with a format in `AssetsJson`. Each format keeps the field names, field order and raw enum values
+of his dumps (last made with version 7.9); fields added since then are appended with new names, listed in the comment
+of each format class.
 
 ```ruby
 require_relative 'lib/feh_extractor'
@@ -137,6 +145,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 | `Readers::Utility` | Rewards |
 | `Skills` | Skill icon positions on the sprite sheets (`IconSheet`) |
 | `Exports` | The exports written by `bin/export` |
+| `AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format) |
 
 A reader reads every `.bin.lz` file of its `base_path` folder, or only those matching its `file_pattern`
 (`TerrainReader` reads only `Common/SRPG/Terrain.bin.lz`).

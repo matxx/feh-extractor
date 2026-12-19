@@ -1,0 +1,21 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Write the JSON dumps of the game files in the layout of HertzDevil/feh-assets-json.
+#
+# Usage: bin/export_assets_json <feh-assets-json folder>
+
+require_relative '../lib/feh_extractor'
+
+abort('Usage: bin/export_assets_json <feh-assets-json folder>') unless ARGV.size == 1
+
+FehExtractor.loader.eager_load
+
+exporter = FehExtractor::AssetsJson::Exporter.new(ARGV[0])
+# the readers print a warning for each unexpected value, sometimes millions of them: drop them
+$stdout = File.open(File::NULL, 'w')
+count = exporter.run
+$stdout = STDOUT
+
+puts "#{count} files written"
+exporter.errors.each { |error| warn("  #{error}") }

@@ -21,7 +21,8 @@ path = File.realpath(ARGV[0])
 fail_with('Not a .bin.lz file of the assets folder') unless path.start_with?(root) && path.end_with?('.bin.lz')
 
 relative = path.delete_prefix("#{root}/")
-reader = FehExtractor::Readers::IReader.descendants.find { |r| r.reads?(relative) }
+readers = FehExtractor::Readers::IReader.descendants.select { |r| r.name.start_with?('FehExtractor::Readers::') }
+reader = readers.find { |r| r.reads?(relative) }
 reader ||= FehExtractor::Readers::Lang::MessageReader unless relative.start_with?('Common/')
 fail_with("No reader for #{relative}") if reader.nil?
 

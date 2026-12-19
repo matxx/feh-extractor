@@ -1,0 +1,66 @@
+# frozen_string_literal: true
+
+module FehExtractor
+  module AssetsJson
+    # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6).
+    class Person < Base
+      SKILL_SLOTS = 15
+      FIELDS = [
+        [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],
+        [:read_legendary, 'legendary'], [:read_dragonflowers, 'dragonflowers'],
+        [:time, 'timestamp', 0xBDC1E742E9B6489B],
+        [:u32, 'id_num', 0x5F6E4E18], [:u32, 'version_num', 0x2E193A3C], [:u32, 'sort_value', 0x2A80349B],
+        [:u32, 'origins', 0xE664B808],
+        [:u8, 'weapon_type', 0x06], [:u8, 'tome_class', 0x35], [:u8, 'move_type', 0x2A], [:u8, 'series', 0x43],
+        [:u8, 'random_pool', 0xA1], [:bool, 'permanent_hero', 0xC7], [:u8, 'base_vector_id', 0x3D],
+        [:bool, 'refresher', 0xFF], [:skip, 0x08],
+        [:stats, 'base_stats'], [:stats, 'growth_rates'], [:read_skills, 'skills'],
+      ].freeze
+      LEGENDARY_FIELDS = [
+        [:string, 'duo_skill_id'], [:stats, 'bonus_effect'],
+        [:u8, 'kind', 0x21], [:u8, 'element', 0x05], [:u8, 'bst', 0x0F], [:bool, 'pair_up', 0x80],
+      ].freeze
+
+      def self.base_path = 'Common/SRPG/Person/'
+
+      def parse
+        read_root_list(0xDE51AB793C3AB9E1) { read_fields(FIELDS) }
+      end
+
+      private
+
+      def read_legendary(key)
+        return unless read_object(key)
+
+        read_fields(LEGENDARY_FIELDS)
+        flags = get_byte(0x24)
+        insert('ae_extra', flags.allbits?(0x01))
+        insert('ae_reinforcement', flags.allbits?(0x02))
+        finish
+      end
+
+      # Pointer to { uint64 count; uint32 *costs }.
+      def read_dragonflowers(key)
+        read_object(key)
+        count = get_long(0xA0013774)
+        insert('max_count', count)
+        read_array('costs')
+        count.times { read_int(nil, 0x715C6A7B) }
+        finish
+        finish
+      end
+
+      # 5 rarities of SKILL_SLOTS skill ids.
+      def read_skills(key)
+        prepare_array(key)
+        5.times do |rarity|
+          prepare_array
+          SKILL_SLOTS.times { |slot| insert(nil, overview_string(0x08 * ((SKILL_SLOTS * rarity) + slot))) }
+          finish
+        end
+        finish
+        skip(0x08 * SKILL_SLOTS * 5)
+      end
+    end
+  end
+end
