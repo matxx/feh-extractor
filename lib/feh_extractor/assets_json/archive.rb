@@ -45,7 +45,10 @@ module FehExtractor
         path = "#{@dir}CHANGELOG.TXT"
         return [] unless File.exist?(path)
 
-        File.read(path, mode: 'rb').force_encoding('UTF-16LE').encode('UTF-8').delete("\uFEFF").split(/\r?\n/)
+        text = File.binread(path)
+        # UTF-16LE with a byte order mark in most archives, plain ASCII in some (v0911a, v1000a...)
+        text = text.byteslice(2..).force_encoding('UTF-16LE').encode('UTF-8') if text.start_with?("\xFF\xFE".b)
+        text.force_encoding('UTF-8').split(/\r?\n/)
       end
     end
   end
