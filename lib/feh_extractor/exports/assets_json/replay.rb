@@ -7,8 +7,9 @@ module FehExtractor
     module AssetsJson
       # Applies update archives to a feh-assets-json repository: for each archive, in order, writes its files, removes
       # the deleted ones and commits, dated with the newest file of the archive. The first archive of a new book
-      # starts a `book<N>` branch, or `book<N>-ongoing` for the book still running (`ongoing_book`): that branch is
-      # renamed `book<N>` when the next book starts.
+      # starts a `book<N>` branch, or `book<N>-ongoing` for the book still running (`ongoing_book`); the branch of the
+      # previous book, if it is a `book<N>-ongoing` one, is then renamed `book<N>`. The book of the first archive is
+      # compared with the one of the current branch.
       #
       # The formats only read the latest layouts of the game files, so the archives must be recent. The history of
       # books 7 to 10, from the archives of older versions, is rebuilt by the `rebuild-books-7-10` branch.
@@ -27,7 +28,7 @@ module FehExtractor
 
         # Apply every archive, yielding [archive, files written, files removed] after each one.
         def run
-          book = nil
+          book = @commit ? branch_book : nil
           @archives.each do |archive|
             written, removed = @exporter.apply(archive)
             if @commit
@@ -41,7 +42,14 @@ module FehExtractor
 
         private
 
+        def current_branch = git('branch', '--show-current').first.strip
+
+        # Book of the current branch (`book11`, `book11-ongoing`...), or nil.
+        def branch_book = current_branch[/\Abook(\d+)/, 1]&.to_i
+
         def start_book(book)
+          branch = current_branch
+          git('branch', '-m', branch.delete_suffix('-ongoing')) if branch.end_with?('-ongoing')
           git('switch', '-c', book == @ongoing_book ? "book#{book}-ongoing" : "book#{book}")
         end
 
