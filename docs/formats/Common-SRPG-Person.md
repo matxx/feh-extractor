@@ -2,11 +2,9 @@
 
 Files: `files/assets/Common/SRPG/Person/*.bin.lz`, dumped by `Person`.
 
-Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6).
-
-Layouts: before v0710a (7.0...7.9), 14 skill slots per rarity; from v0710a, 15. `ae_reinforcement` (bit 0x02
-of the flags byte that holds `ae_extra`) marks the Aether Raids reinforcement heroes, introduced in book 9 with
-Rune: it is dumped from v0900a (9.0), the first update where a hero has it set.
+Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6,
+since 7.10). `ae_reinforcement` (bit 0x02 of the flags byte that holds `ae_extra`) marks the Aether Raids
+reinforcement heroes, introduced in book 9 with Rune.
 
 ## `FIELDS`
 

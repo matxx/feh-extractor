@@ -19,16 +19,14 @@ module FehExtractor
           [:string, 'person'], [:bool, 'allow_mask', 0xD2], [:bool, 'allow_hat', 0xCE], [:bool, 'allow_hair', 0xDA],
           [:bool, 'allow_tiara', 0x86],
         ].freeze
-        # Since v0809a (0x40 bytes): 4 bytes after the `allow_*` flags (the first one is `_unknown2`) and 8 unknown
-        # bytes before `scale`.
+        # Since 8.9: 4 bytes after the `allow_*` flags (the first one is `_unknown2`) and 8 unknown bytes before
+        # `scale`.
         FIELDS = [*ALLOW, [:skip, 0x04], *OFFSETS, [:skip, 0x08], [:i32, 'scale', 0x0C66040B], [:skip, 0x04]].freeze
-        # Before v0809a (0x38 bytes).
-        FIELDS_0700 = [*ALLOW, *OFFSETS, [:i32, 'scale', 0x0C66040B], [:skip, 0x08]].freeze
 
         def self.base_path = 'Common/DressAccessory/PersonData/'
 
         def parse
-          read_root_list(0x11EB0EC610EC4C49) { AssetsJson.before?('0809a') ? read_old_person : read_person }
+          read_root_list(0x11EB0EC610EC4C49) { read_person }
         end
 
         private
@@ -37,11 +35,6 @@ module FehExtractor
           read_fields(FIELDS)
           insert_unless_zero('_unknown1', overview_int(-0x04, 0xE2A22DB9, signed: true))
           insert_unless_zero('_unknown2', overview_byte(0x0C - 0x40, 0x3A))
-        end
-
-        def read_old_person
-          read_fields(FIELDS_0700)
-          insert_unless_zero('_unknown1', overview_int(-0x08, 0xE2A22DB9, signed: true))
         end
 
         def insert_unless_zero(key, value)

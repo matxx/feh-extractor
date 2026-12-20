@@ -16,11 +16,3 @@ Squad Assault (`sequential_trial_bind`).
 | ? | see `opt_u32` | `_unknown1` | 0xC9ABD7B5 |
 | ? | `u32` | `sort_id` | 0x493928EF |
 | ? | see `read_sequential_scenario` | `scenario` |  |
-
-## Names before v0800a
-
-Book 7 is dumped with the names of HertzDevil's dumps for these fields:
-
-| Field | HertzDevil field | Type | XOR key |
-| --- | --- | --- | --- |
-| `keep_team` | `_unknown1` | `opt_u8` | 0xA5 |

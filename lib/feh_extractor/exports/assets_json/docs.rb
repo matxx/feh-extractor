@@ -28,8 +28,7 @@ module FehExtractor
         end
 
         def page
-          tables = field_lists.map { |name, fields| table(name, fields) }
-          [header, notes, *tables, hertzdevil_names].compact.join("\n\n") << "\n"
+          [header, notes, *field_lists.map { |name, fields| table(name, fields) }].compact.join("\n\n") << "\n"
         end
 
         private
@@ -60,19 +59,6 @@ module FehExtractor
         def field_lists
           lists = @format.constants(false).grep(/FIELDS/).sort.map { |name| [name, @format.const_get(name)] }
           lists.select { |_, value| value.is_a?(Array) && value.all?(Array) }
-        end
-
-        # The fields named as in HertzDevil's dumps for the versions of book 7 (`Base::HERTZDEVIL_FIELDS`).
-        def hertzdevil_names
-          fields = @format::HERTZDEVIL_FIELDS
-          return if fields.empty?
-
-          rows = fields.map do |ours, (type, key, xor)|
-            "| `#{ours}` | `#{key}` | `#{type}` | #{xor_text(type, xor)} |"
-          end
-          ["## Names before v#{AssetsJson::OUR_NAMES_SINCE}", '',
-           "Book 7 is dumped with the names of HertzDevil's dumps for these fields:", '',
-           '| Field | HertzDevil field | Type | XOR key |', '| --- | --- | --- | --- |', *rows,].join("\n")
         end
 
         def table(name, fields)

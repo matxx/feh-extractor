@@ -19,11 +19,3 @@ Story Chain Challenges (`sequential_trial_story`), with up to 3 lists of scenari
 | ? | `u8` | `book` | 0x1B |
 | ? | padding / unknown (3 bytes) |  |  |
 | ? | see `read_lists` | `lists` |  |
-
-## Names before v0800a
-
-Book 7 is dumped with the names of HertzDevil's dumps for these fields:
-
-| Field | HertzDevil field | Type | XOR key |
-| --- | --- | --- | --- |
-| `keep_team` | `_unknown1` | `opt_u8` | 0xA5 |

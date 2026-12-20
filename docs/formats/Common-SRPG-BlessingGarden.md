@@ -19,11 +19,3 @@ name.
 | ? | `u32` | `season` | 0xE66B5B80 |
 | ? | padding / unknown (4 bytes) |  |  |
 | ? | see `read_sequential_scenario` | `scenario` |  |
-
-## Names before v0800a
-
-Book 7 is dumped with the names of HertzDevil's dumps for these fields:
-
-| Field | HertzDevil field | Type | XOR key |
-| --- | --- | --- | --- |
-| `keep_team` | `_unknown1` | `opt_u8` | 0xA5 |

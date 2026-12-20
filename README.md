@@ -114,6 +114,7 @@ quality.
 bin/dump "$FEH_ASSETS_ROOT/files/assets/Common/SRPG/Person/v1009a_color.bin.lz"
 bin/export
 bin/export_assets_json path/to/feh-assets-json
+bin/apply_updates path/to/feh-assets-json path/to/archives v1100c v1101a
 bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 ```
 
@@ -129,13 +130,14 @@ bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 (same paths as the assets, `.json` instead of `.bin.lz`): the messages of `files/assets/` and `base.apk/assets/`, and
 every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps the field order and raw enum values of
 his dumps (last made with version 7.9) and most of his field names; fields added since then are appended with new
-names, listed in the comment of each format class. A few fields of his dumps have a better name here (listed in the
-`HERTZDEVIL_FIELDS` of their format): his names are only used to dump the versions of book 7.
+names, and the few fields renamed here (`keep_team`, `passive_filter_mode`) are noted in the comment of each format
+class. Only the latest layouts of the game files are read.
 
-`bin/replay_archives` rebuilds the history of a feh-assets-json repository from the update archives, one commit per
-update and one branch per book. Book 7 goes on from HertzDevil's last commit (v0709c) with his rules: his field names,
-and no file ever deleted. Book 8 then starts with a commit removing every file the game deleted during book 7, and a
-commit renaming the fields; from there, a file is deleted with the update that deletes it.
+`bin/apply_updates` applies update archives (the files added or changed by each update, and its `CHANGELOG.TXT` for
+the deleted ones) to a feh-assets-json repository: one commit per update, a file being deleted with the update that
+deletes it, and one branch per book. Book 11 starts from a full `bin/export_assets_json` of the game; the history of
+books 7 to 10, rebuilt from HertzDevil's last commit with the layouts of the older versions, is kept in the
+`rebuild-books-7-10` branch of this repository.
 
 `bin/xref_names` lists the fields still named `unknown*`, `_unknown*` or `_int*` in this repo that another extractor
 (Ruby, Python or C# source folder) names: fields are matched by their XOR key, which is the same in every extractor
@@ -162,7 +164,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 | `Readers::Utility` | Rewards |
 | `Skills` | Skill icon positions on the sprite sheets (`IconSheet`), the reading of the skill descriptions (`Description`: text clean-up, condition, target and effect grammars, `Renderer`) |
 | `Exports` | The exports written by `bin/export` |
-| `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the replay of the update archives (`Archive`, `Replay`, `CatchUp`, `FieldRenamer`) and the docs generator (`Docs`) |
+| `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the update archives and their application (`Archive`, `Replay`) and the docs generator (`Docs`) |
 
 A reader reads every `.bin.lz` file of its `base_path` folder, or only those matching its `file_pattern`
 (`TerrainReader` reads only `Common/SRPG/Terrain.bin.lz`).

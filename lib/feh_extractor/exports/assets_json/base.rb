@@ -14,9 +14,6 @@ module FehExtractor
           u8: [:read_byte, false], u16: [:read_short, false], u32: [:read_int, false], u64: [:read_long, false],
           i8: [:read_byte, true], i16: [:read_short, true], i32: [:read_int, true], i64: [:read_long, true],
         }.freeze
-        # The fields that HertzDevil's dumps read otherwise, used for the versions dumped with his names
-        # (`AssetsJson.hertzdevil_names?`): { our name => his `[type, key, xor]` field }.
-        HERTZDEVIL_FIELDS = {}.freeze
         FIELD_READERS = {
           bool: :read_bool_field, string: :read_string_field, time: :read_time_field, stats: :read_stats,
           skip: :skip_field,
@@ -31,8 +28,7 @@ module FehExtractor
         # - `:skip`: `key` bytes of padding or unknown data, not dumped
         # - any other symbol: name of a method of the class, called with `key`
         def read_fields(fields)
-          renames = AssetsJson.hertzdevil_names? ? self.class::HERTZDEVIL_FIELDS : {}
-          fields.each { |type, key, xor| read_field(*renames.fetch(key, [type, key, xor])) }
+          fields.each { |type, key, xor| read_field(type, key, xor) }
         end
 
         def read_field(type, key, xor = nil)

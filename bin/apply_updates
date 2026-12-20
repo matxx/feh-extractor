@@ -1,0 +1,34 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Apply extracted update archives (one folder per update, e.g. `v1100c_xxx/`, with its CHANGELOG.TXT) to a
+# feh-assets-json repository, committing one update at a time on the current branch, and starting a `book<N>` branch
+# at the first update of each book (`book<N>-ongoing` for the book of the last update, still running).
+#
+# Usage: bin/apply_updates [--no-commit] <feh-assets-json folder> <archives folder> <first update> <last update>
+#   e.g. bin/apply_updates ../feh-assets-json archives/ v1100c v1101b
+
+require_relative '../lib/feh_extractor'
+
+commit = !ARGV.delete('--no-commit')
+abort('Usage: bin/apply_updates [--no-commit] <repo> <archives folder> <first update> <last update>') if ARGV.size != 4
+
+repo, folder, first, last = ARGV
+FehExtractor.loader.eager_load
+
+archives = Dir.children(folder).sort.grep(first.."#{last}~").filter_map do |name|
+  path = File.join(folder, name)
+  FehExtractor::Exports::AssetsJson::Archive.new(path) if File.directory?(path)
+end
+abort('No archive in that range') if archives.empty?
+
+replay = FehExtractor::Exports::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book)
+# the readers print a warning for each unexpected value, sometimes millions of them: drop them
+real_stdout = $stdout
+$stdout = File.open(File::NULL, 'w')
+replay.run do |archive, written, removed|
+  real_stdout.puts "#{archive.name}: #{written} written, #{removed} removed, #{replay.errors.size} errors so far"
+end
+$stdout = real_stdout
+
+replay.errors.each { |error| warn("  #{error}") }

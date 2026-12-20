@@ -8,8 +8,7 @@ module FehExtractor
       class Exporter
         MESSAGE_GLOB = '*/Message/**/*.bin.lz'
 
-        # `files/assets/` of the repository, with a trailing slash.
-        attr_reader :root, :errors
+        attr_reader :errors
 
         # JSON.pretty_generate as in the json gem 1.x used by feh-assets-json: an empty array is written as `[`, an
         # empty line and `]`, an empty object as `{` and `}` on two lines.
@@ -54,28 +53,13 @@ module FehExtractor
           count
         end
 
-        # Write the files added or changed by an update archive and remove those it deleted (unless `delete` is
-        # false), reading them with the layouts of its version. Return [files written, files removed].
-        def apply(archive, delete: true)
-          AssetsJson.version = archive.version
+        # Write the files added or changed by an update archive and remove those it deleted. Return [files written,
+        # files removed].
+        def apply(archive)
           written = archive.files.count { |relative| export(relative) { archive.read(relative) } }
-          removed = delete ? archive.deleted.count { |relative| remove(relative) } : 0
+          removed = archive.deleted.count { |relative| remove(relative) }
           [written, removed]
-        ensure
-          AssetsJson.version = nil
         end
-
-        # Delete the dump of `relative`; return its JSON path, nil when there was none.
-        def remove(relative)
-          path = json_path(relative)
-          return unless File.exist?(path)
-
-          File.delete(path)
-          path
-        end
-
-        # Absolute path of the dump of `relative` (path relative to `files/assets/`).
-        def json_path(relative) = @root + relative.sub(/\.bin\.lz\z/, '.json')
 
         # Reader of the file at `relative` (path relative to `files/assets/`), nil when it is not dumped.
         def self.reader_for(relative)
@@ -106,12 +90,23 @@ module FehExtractor
           write(relative, object)
         end
 
+        # Delete the dump of `relative`; return its JSON path, nil when there was none.
+        def remove(relative)
+          path = json_path(relative)
+          return unless File.exist?(path)
+
+          File.delete(path)
+          path
+        end
+
         def parse(reader, relative, data)
           reader.new(data).object
         rescue StandardError => e
           @errors << "#{relative}: #{e.class}: #{e.message}"
           nil
         end
+
+        def json_path(relative) = @root + relative.sub(/\.bin\.lz\z/, '.json')
 
         def message_sources
           [apk_dir, Config.assets_dir].compact.each_with_object({}) do |dir, sources|

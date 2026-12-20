@@ -15,8 +15,9 @@ Reverse-engineering notes on the data files of Fire Emblem Heroes, and the refer
 Each format page is generated from the code by `bin/docs`, so it never drifts from what the exporter does:
 
 - **Files**: the folder (and file name filter) of the format, and the class that dumps it.
-- **Notes**: the reverse-engineering notes of the class: older layouts, fields left out, open questions.
-- **Tables**: one per field list of the class (`FIELDS`, or older layouts such as `FIELDS_0700`), in file order:
+- **Notes**: the reverse-engineering notes of the class: fields added since HertzDevil's dumps, fields left out, open
+  questions.
+- **Tables**: one per field list of the class (`FIELDS`, `CHAMBER_FIELDS`...), in file order:
   - **Offset** from the start of the record. `?` follows a field whose size depends on its content.
   - **Type**: see [[Data types|Data-types]]. "see `read_x`" means a custom reader method in the class.
   - **JSON field**: the key written in the dump.
@@ -25,11 +26,9 @@ Each format page is generated from the code by `bin/docs`, so it never drifts fr
 ## Versions
 
 Files are named after the update that added them (`v0700a_vana`, `v1100b_winter`): `vMMmmp_name`, with the major
-version (book), the minor version and the update letter. Layouts that changed over time are switched on that version
-(`Exports::AssetsJson.before?('0710a')`), so archives of any update since 7.0 can be dumped.
-
-The dumps of book 7 are compared with HertzDevil's own dumps, update by update: fields that he never dumped are left
-out of these versions so the files stay identical, which makes his repository a test suite for this one.
+version (book), the minor version and the update letter. Only the latest layout of each format is documented and read:
+the layouts of the versions 7.0 to 10.11, and the replay of their updates checked against HertzDevil's own dumps, are
+in the `rebuild-books-7-10` branch.
 
 ## Updating these pages
 

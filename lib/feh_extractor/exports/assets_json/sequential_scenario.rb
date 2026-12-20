@@ -22,7 +22,6 @@ module FehExtractor
           [:u16, 'stars', 0x9228], [:u16, 'lv', 0xF884], [:u16, 'true_lv', 0x1073],
           [:read_sequential_weps, 'enemy_weps'],
         ].freeze
-        HERTZDEVIL_FIELDS = { 'keep_team' => [:opt_u8, '_unknown1', 0xA5] }.freeze
         MAPS_FIELDS = [
           [:string, 'group_id'], [:read_map_ids, 'map_ids'], [:u32, 'map_count', 0x1421ABBE],
           [:u32, 'team_count', 0x597A851B],

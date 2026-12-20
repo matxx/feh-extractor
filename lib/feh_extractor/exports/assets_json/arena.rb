@@ -4,13 +4,8 @@ module FehExtractor
   module Exports
     module AssetsJson
       # Arena weeks (a `TaggedList`). Strings use the VG cipher. Like the 7.9 dumps, `_unknown*` fields are dumped only
-      # when not 0. A pointer after `unknown3` to 3 encrypted 8-byte entries is not dumped (XOR keys unknown).
-      #
-      # Layouts:
-      # - v0700a..v0701x (`FIELDS_0700`): no `legendary_index`, `unknown1` on 4 bytes, no pointer after `unknown3`;
-      # - v0702a..v0809x (`FIELDS_0702`): `legendary_index` and the pointer after `unknown3` added, `unknown1` on 8
-      #   bytes;
-      # - v0810a and later (`FIELDS`): 8 unknown bytes after `legendary_index` (not dumped).
+      # when not 0. A pointer after `unknown3` to 3 encrypted 8-byte entries is not dumped (XOR keys unknown), nor are
+      # the 8 unknown bytes after `legendary_index`.
       class Arena < Base
         include RewardPayload
         include TaggedList
@@ -27,13 +22,6 @@ module FehExtractor
         LIST_FIELDS = [
           [:read_rewards, 'rewards'], [:read_tiers, 'tiers'], [:read_streaks, 'streaks'], [:read_unknown2, 'unknown2'],
           [:read_unknown3, 'unknown3'],
-        ].freeze
-        FIELDS_0700 = [
-          *HEAD_FIELDS, *COUNT_FIELDS, [:u32, 'unknown1', 0xB82F8AC9], *LIST_FIELDS,
-        ].freeze
-        FIELDS_0702 = [
-          *HEAD_FIELDS, [:i32, 'legendary_index', 0xE86D171A], *COUNT_FIELDS, [:u64, 'unknown1', 0x8DA24CB7B82F8AC9],
-          *LIST_FIELDS,
         ].freeze
         FIELDS = [
           *HEAD_FIELDS, [:i32, 'legendary_index', 0xE86D171A], [:skip, 0x08], *COUNT_FIELDS,
@@ -53,23 +41,14 @@ module FehExtractor
 
         def self.base_path = 'Common/Arena/'
 
-        def self.fields
-          if AssetsJson.before?('0702a') then FIELDS_0700
-          elsif AssetsJson.before?('0810a') then FIELDS_0702
-          else FIELDS
-          end
-        end
-
-        def parse = read_tagged_list(self.class.fields)
+        def parse = read_tagged_list(FIELDS)
 
         private
 
-        # Offset of `reward_count` from the `rewards` pointer (`unknown1` is in between).
-        def count_off = AssetsJson.before?('0702a') ? -0x10 : -0x14
-
-        def read_rewards(key) = read_struct_list(key, overview_int(count_off), REWARD_FIELDS)
-        def read_tiers(key) = read_struct_list(key, overview_int(count_off - 0x04), TIER_FIELDS)
-        def read_streaks(key) = read_struct_list(key, overview_int(count_off - 0x08), STREAK_FIELDS)
+        # Offsets of the counts from the `rewards` pointer (`unknown1` is in between).
+        def read_rewards(key) = read_struct_list(key, overview_int(-0x14), REWARD_FIELDS)
+        def read_tiers(key) = read_struct_list(key, overview_int(-0x18), TIER_FIELDS)
+        def read_streaks(key) = read_struct_list(key, overview_int(-0x1C), STREAK_FIELDS)
 
         # Pointer to `count` contiguous structs read with `fields`.
         def read_struct_list(key, count, fields)

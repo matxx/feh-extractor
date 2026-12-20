@@ -2,8 +2,7 @@
 
 Files: `files/assets/Common/SRPGMap/*.bin.lz`, dumped by `SrpgMap`.
 
-Maps (`map_definition`). Since 7.10 (v0710a): an 8th skill slot per unit (index 6, attuned skill); 7 slots
-before.
+Maps (`map_definition`). Since 7.10: an 8th skill slot per unit (index 6, attuned skill).
 
 ## `UNIT_FIELDS`
 

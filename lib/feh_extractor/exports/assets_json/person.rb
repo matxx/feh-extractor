@@ -3,11 +3,9 @@
 module FehExtractor
   module Exports
     module AssetsJson
-      # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6).
-      #
-      # Layouts: before v0710a (7.0...7.9), 14 skill slots per rarity; from v0710a, 15. `ae_reinforcement` (bit 0x02
-      # of the flags byte that holds `ae_extra`) marks the Aether Raids reinforcement heroes, introduced in book 9 with
-      # Rune: it is dumped from v0900a (9.0), the first update where a hero has it set.
+      # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6,
+      # since 7.10). `ae_reinforcement` (bit 0x02 of the flags byte that holds `ae_extra`) marks the Aether Raids
+      # reinforcement heroes, introduced in book 9 with Rune.
       class Person < Base
         FIELDS = [
           [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],
@@ -20,8 +18,9 @@ module FehExtractor
           [:bool, 'refresher', 0xFF], [:skip, 0x08],
           [:stats, 'base_stats'], [:stats, 'growth_rates'], [:read_skills, 'skills'],
         ].freeze
-        # Size in the struct of the fields read by methods (for the docs), with the latest layout (15 skill slots).
-        FIELD_SIZES = { read_legendary: 0x08, read_dragonflowers: 0x08, read_skills: 0x08 * 15 * 5 }.freeze
+        # Size in the struct of the fields read by methods (for the docs).
+        SKILL_SLOTS = 15
+        FIELD_SIZES = { read_legendary: 0x08, read_dragonflowers: 0x08, read_skills: 0x08 * SKILL_SLOTS * 5 }.freeze
         LEGENDARY_FIELDS = [
           [:string, 'duo_skill_id'], [:stats, 'bonus_effect'],
           [:u8, 'kind', 0x21], [:u8, 'element', 0x05], [:u8, 'bst', 0x0F], [:bool, 'pair_up', 0x80],
@@ -41,7 +40,7 @@ module FehExtractor
           read_fields(LEGENDARY_FIELDS)
           flags = get_byte(0x24)
           insert('ae_extra', flags.allbits?(0x01))
-          insert('ae_reinforcement', flags.allbits?(0x02)) unless AssetsJson.before?('0900a')
+          insert('ae_reinforcement', flags.allbits?(0x02))
           finish
         end
 
@@ -62,21 +61,17 @@ module FehExtractor
           finish
         end
 
-        # 5 rarities of `skill_slots` skill ids.
+        # 5 rarities of `SKILL_SLOTS` skill ids.
         def read_skills(key)
-          slots = skill_slots
           prepare_array(key)
           5.times do |rarity|
             prepare_array
-            slots.times { |slot| insert(nil, overview_string(0x08 * ((slots * rarity) + slot))) }
+            SKILL_SLOTS.times { |slot| insert(nil, overview_string(0x08 * ((SKILL_SLOTS * rarity) + slot))) }
             finish
           end
           finish
-          skip(0x08 * slots * 5)
+          skip(0x08 * SKILL_SLOTS * 5)
         end
-
-        # 15 skill slots per rarity since v0710a, 14 before.
-        def skill_slots = AssetsJson.before?('0710a') ? 14 : 15
       end
     end
   end

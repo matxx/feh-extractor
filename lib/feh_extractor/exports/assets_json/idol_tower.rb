@@ -10,9 +10,6 @@ module FehExtractor
       # `skill_id_num_min`). HertzDevil's dumps name it `passive_count`, but it is not the number of passives of the
       # foes (only a weapon in chambers 0 to 2, 4 to 6 skills in 3 to 9). FehWikiBot reads it as `passive` with XOR
       # 0x42 instead of 0x43, which gives 0, 3, 2 instead of 1, 2, 3.
-      #
-      # Layouts: before v0908a, a chamber has no `skill_id_num_min` (nor the 4 bytes after it, `CHAMBER_FIELDS_0700`);
-      # from v0908a, `CHAMBER_FIELDS`.
       class IdolTower < Base
         include StageCommon
 
@@ -22,7 +19,6 @@ module FehExtractor
           [:u32, 'skill_id_num_hide', 0x8C641ADC], [:opt_u8, '_unknown1', 0x56], [:bool, 'is_revival', 0x04],
           [:skip, 0x02],
         ].freeze
-        HERTZDEVIL_FIELDS = { 'passive_filter_mode' => [:u8, 'passive_count', 0x43] }.freeze
         CHAMBER_FIELDS = [
           [:string, 'id_tag'], [:skip, 0x08], [:u32, 'id_num', 0xAC3AB736], [:u8, 'difficulty', 0xCB],
           [:u8, 'rarity', 0x69], [:u16, 'true_lv', 0x6E], [:u16, 'hp_factor', 0x1618], [:skip, 0x06],
@@ -31,8 +27,6 @@ module FehExtractor
           [:i32, 'skill_id_num_min', 0x00138A93], [:skip, 0x04], [:read_chamber_reward, 'reward'],
           [:u32, 'payload_size', 0xAE4D663F], [:skip, 0x04], [:read_suffixes, 'reward_id_suffix'],
         ].freeze
-        # Before v0908a.
-        CHAMBER_FIELDS_0700 = (CHAMBER_FIELDS[0, 13] + CHAMBER_FIELDS[15..]).freeze
         DAILY_FIELDS = [
           [:read_daily_reward, 'reward'], [:u32, 'payload_size', 0x33287F60], [:skip, 0x04], [:string, 'reward_id'],
           [:skip, 0x10],
@@ -54,9 +48,7 @@ module FehExtractor
           finish
         end
 
-        def read_chambers(key)
-          read_list_header(key, 0x6AC1C456, AssetsJson.before?('0908a') ? CHAMBER_FIELDS_0700 : CHAMBER_FIELDS)
-        end
+        def read_chambers(key) = read_list_header(key, 0x6AC1C456, CHAMBER_FIELDS)
 
         def read_daily_bonuses(key) = read_list_header(key, 0x35F7601A, DAILY_FIELDS)
         def read_chamber_reward(key) = read_reward_payload(key, size_xor: 0xAE4D663F)
