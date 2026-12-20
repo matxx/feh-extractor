@@ -7,7 +7,8 @@ after `target_either`, like HertzDevil's dumps.
 
 Since 7.9: `skill_params3` (before `skill_params`), `unknown2`...`unknown5` (4 uint32 bit fields after
 `mov_adaptive`), and `refresher`, `unknown7`...`unknown10` (after `seers_snare_avail`). `refresher` is set on
-the skills that grant another action (Sing, Dance, Play and the other refresh assists, Emblem Byleth...).
+the skills that grant another action (Sing, Dance, Play and the other refresh assists, Emblem Byleth...);
+FehWikiBot names it `savior`.
 
 Layouts (struct size), each one adding fields to the previous one:
 - before v0804a (0x160): `STATS_FIELDS_0700`, `CLASS_FIELDS_0700` and `EFFECT_FIELDS_0700` (`distant_counter`

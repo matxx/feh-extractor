@@ -2,7 +2,7 @@
 
 Files: `files/assets/Common/SRPG/Enemy/*.bin.lz`, dumped by `Enemy`.
 
-Enemy-only units (`enemy_definition`).
+Enemy-only units (`enemy_definition`). FehWikiBot names `is_npc` `is_kiran` (and does not read it).
 
 ## `FIELDS`
 

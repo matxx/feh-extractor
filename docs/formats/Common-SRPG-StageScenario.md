@@ -4,6 +4,8 @@ Files: `files/assets/Common/SRPG/StageScenario/*.bin.lz`, dumped by `StageScenar
 
 Story chapters and Paralogues (`stage_scenario_list`), each with up to 3 map lists (one per difficulty).
 
+FehWikiBot names `_unknown2` `sort_id`, and `sort_id` `num_id`.
+
 ## `FIELDS`
 
 | Offset | Type | JSON field | XOR key |

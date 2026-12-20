@@ -5,6 +5,12 @@ module FehExtractor
     module AssetsJson
       # Hall of Forms (`idol_tower`). Since 7.9: `chambers.list[].skill_id_num_min` (-1, or the `id_num` of a skill).
       #
+      # FehWikiBot reads `passive_count` as `passive` with XOR 0x42 instead of 0x43, which gives 0, 3, 2 where 0x43
+      # (HertzDevil's key) gives 1, 2, 3: 1 in chambers 0 to 12 (no `passive_min_sp`), 2 in chambers 13 to 24
+      # (`passive_min_sp` 240, then 300 from 21) and 3 in chamber 25 (with a `skill_id_num_min`). Despite its name,
+      # it is not the number of passives of the foes (only a weapon in chambers 0 to 2, 4 to 6 skills in 3 to 9): it
+      # follows the conditions on their skills (none, minimum SP, minimum SP and skill version).
+      #
       # Layouts: before v0908a, a chamber has no `skill_id_num_min` (nor the 4 bytes after it, `CHAMBER_FIELDS_0700`);
       # from v0908a, `CHAMBER_FIELDS`.
       class IdolTower < Base

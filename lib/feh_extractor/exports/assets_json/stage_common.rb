@@ -8,6 +8,9 @@ module FehExtractor
       #
       # Adds the field types `:opt_u8`, `:opt_u16`, `:opt_u32`: unknown integers that HertzDevil's dumps leave out when
       # they are 0.
+      #
+      # FehWikiBot reads `no_lights_blessing` as `lights_blessing` (XOR 0x3031 instead of 0x3030, so the opposite
+      # value).
       module StageCommon
         include RewardPayload
 

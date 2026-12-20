@@ -3,7 +3,7 @@
 module FehExtractor
   module Exports
     module AssetsJson
-      # Enemy-only units (`enemy_definition`).
+      # Enemy-only units (`enemy_definition`). FehWikiBot names `is_npc` `is_kiran` (and does not read it).
       class Enemy < Base
         FIELDS = [
           [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],

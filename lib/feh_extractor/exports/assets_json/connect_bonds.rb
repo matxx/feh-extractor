@@ -5,6 +5,9 @@ module FehExtractor
     module AssetsJson
       # Binding Worlds (`connect_bonds`). `unknown1` is a pointer to an undocumented struct, dumped as its offset in
       # the decompressed file (header included: pointer + 0x20) like HertzDevil did.
+      #
+      # FehWikiBot reads the first byte after `start_units.heroes` as `lv` (XOR 0x7D), which gives 10 like `lv` here,
+      # and leaves out the second one; like HertzDevil's dumps, these are `rarity` (XOR 0x72, 5) and `lv` (XOR 0x0A).
       class ConnectBonds < Base
         include StageCommon
 

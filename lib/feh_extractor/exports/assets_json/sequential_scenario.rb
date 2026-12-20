@@ -9,6 +9,9 @@ module FehExtractor
         include StageCommon
 
         # The unknown fields after `_unknown1` were always 0 in 7.9 and 11.0, so their names are guesses.
+        #
+        # FehWikiBot reads `_unknown1` as `keep_team` (XOR 0xA4 instead of 0xA5, so the opposite value): `_unknown1`
+        # is 1 in Squad Assault, where the team changes at each map, and 0 in the Chain Challenges, where it is kept.
         FIELDS = [
           [:string, 'id_tag'], [:read_sequential_maps, 'maps'],
           [:read_sequential_reward, 'reward'], [:u32, 'payload_size', 0xE4189863],
