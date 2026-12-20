@@ -5,11 +5,11 @@ module FehExtractor
     module AssetsJson
       # Hall of Forms (`idol_tower`). Since 7.9: `chambers.list[].skill_id_num_min` (-1, or the `id_num` of a skill).
       #
-      # FehWikiBot reads `passive_count` as `passive` with XOR 0x42 instead of 0x43, which gives 0, 3, 2 where 0x43
-      # (HertzDevil's key) gives 1, 2, 3: 1 in chambers 0 to 12 (no `passive_min_sp`), 2 in chambers 13 to 24
-      # (`passive_min_sp` 240, then 300 from 21) and 3 in chamber 25 (with a `skill_id_num_min`). Despite its name,
-      # it is not the number of passives of the foes (only a weapon in chambers 0 to 2, 4 to 6 skills in 3 to 9): it
-      # follows the conditions on their skills (none, minimum SP, minimum SP and skill version).
+      # `passive_filter_mode` follows the conditions on the skills of the foes: 1 in chambers 0 to 12 (none), 2 in
+      # chambers 13 to 24 (`passive_min_sp`, 240 then 300 from 21) and 3 in chamber 25 (`passive_min_sp` and
+      # `skill_id_num_min`). HertzDevil's dumps name it `passive_count`, but it is not the number of passives of the
+      # foes (only a weapon in chambers 0 to 2, 4 to 6 skills in 3 to 9). FehWikiBot reads it as `passive` with XOR
+      # 0x42 instead of 0x43, which gives 0, 3, 2 instead of 1, 2, 3.
       #
       # Layouts: before v0908a, a chamber has no `skill_id_num_min` (nor the 4 bytes after it, `CHAMBER_FIELDS_0700`);
       # from v0908a, `CHAMBER_FIELDS`.
@@ -22,13 +22,14 @@ module FehExtractor
           [:u32, 'skill_id_num_hide', 0x8C641ADC], [:opt_u8, '_unknown1', 0x56], [:bool, 'is_revival', 0x04],
           [:skip, 0x02],
         ].freeze
+        HERTZDEVIL_FIELDS = { 'passive_filter_mode' => [:u8, 'passive_count', 0x43] }.freeze
         CHAMBER_FIELDS = [
           [:string, 'id_tag'], [:skip, 0x08], [:u32, 'id_num', 0xAC3AB736], [:u8, 'difficulty', 0xCB],
           [:u8, 'rarity', 0x69], [:u16, 'true_lv', 0x6E], [:u16, 'hp_factor', 0x1618], [:skip, 0x06],
           [:bool, 'generic_foes', 0xD3], [:bool, 'fixed_classes', 0x3B], [:bool, 'allow_refines', 0x7F],
-          [:u8, 'passive_count', 0x43], [:u32, 'passive_min_sp', 0x4B722738], [:i32, 'skill_id_num_min', 0x00138A93],
-          [:skip, 0x04], [:read_chamber_reward, 'reward'], [:u32, 'payload_size', 0xAE4D663F], [:skip, 0x04],
-          [:read_suffixes, 'reward_id_suffix'],
+          [:u8, 'passive_filter_mode', 0x43], [:u32, 'passive_min_sp', 0x4B722738],
+          [:i32, 'skill_id_num_min', 0x00138A93], [:skip, 0x04], [:read_chamber_reward, 'reward'],
+          [:u32, 'payload_size', 0xAE4D663F], [:skip, 0x04], [:read_suffixes, 'reward_id_suffix'],
         ].freeze
         # Before v0908a.
         CHAMBER_FIELDS_0700 = (CHAMBER_FIELDS[0, 13] + CHAMBER_FIELDS[15..]).freeze

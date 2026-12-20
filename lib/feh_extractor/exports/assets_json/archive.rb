@@ -25,7 +25,7 @@ module FehExtractor
 
         # Paths (relative to `files/assets/`) of the `.bin.lz` files added or changed by the update.
         def files
-          Dir.glob("#{@dir}**/*.bin.lz").map { |path| path.delete_prefix(@dir) }.sort
+          @files ||= Dir.glob("#{@dir}**/*.bin.lz").map { |path| path.delete_prefix(@dir) }.sort
         end
 
         def read(relative) = File.binread(@dir + relative)

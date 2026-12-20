@@ -3,7 +3,9 @@
 
 # Rebuild the history of a feh-assets-json repository from extracted update archives (one folder per update, e.g.
 # `v0807a_summer/`), committing one update at a time on the current branch, and starting a `book<N>` branch at the
-# first update of each book (`book<N>-ongoing` for the book of the last update, still running).
+# first update of each book (`book<N>-ongoing` for the book of the last update, still running). Book 7 is replayed
+# like HertzDevil's commits (his field names, no deletion), then caught up at the start of book 8 (see
+# `Exports::AssetsJson::Replay`): the whole archives folder is read for that, not only the given range.
 #
 # Usage: bin/replay_archives [--no-commit] <feh-assets-json folder> <archives folder> <first update> <last update>
 #   e.g. bin/replay_archives ../feh-assets-json archives/ v0710a v1100b
@@ -18,18 +20,24 @@ end
 repo, folder, first, last = ARGV
 FehExtractor.loader.eager_load
 
-archives = Dir.children(folder).sort.grep(first.."#{last}~").filter_map do |name|
+history = Dir.children(folder).sort.filter_map do |name|
   path = File.join(folder, name)
   FehExtractor::Exports::AssetsJson::Archive.new(path) if File.directory?(path)
 end
+archives = history.select { |archive| archive.name.between?(first, "#{last}~") }
 abort('No archive in that range') if archives.empty?
 
-replay = FehExtractor::Exports::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book)
+replay = FehExtractor::Exports::AssetsJson::Replay.new(repo, archives, commit:, ongoing_book: archives.last.book,
+                                                                       history:,)
 # the readers print a warning for each unexpected value, sometimes millions of them: drop them
 real_stdout = $stdout
 $stdout = File.open(File::NULL, 'w')
-replay.run do |archive, written, removed|
-  real_stdout.puts "#{archive.name}: #{written} written, #{removed} removed, #{replay.errors.size} errors so far"
+replay.run do |step, written, removed|
+  if removed
+    real_stdout.puts "#{step.name}: #{written} written, #{removed} removed, #{replay.errors.size} errors so far"
+  else
+    real_stdout.puts "#{step}: #{written} files, #{replay.errors.size} errors so far"
+  end
 end
 $stdout = real_stdout
 

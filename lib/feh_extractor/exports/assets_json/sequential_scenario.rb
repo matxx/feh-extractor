@@ -8,19 +8,21 @@ module FehExtractor
       module SequentialScenario
         include StageCommon
 
-        # The unknown fields after `_unknown1` were always 0 in 7.9 and 11.0, so their names are guesses.
+        # The unknown fields after `keep_team` were always 0 in 7.9 and 11.0, so their names are guesses.
         #
-        # FehWikiBot reads `_unknown1` as `keep_team` (XOR 0xA4 instead of 0xA5, so the opposite value): `_unknown1`
-        # is 1 in Squad Assault, where the team changes at each map, and 0 in the Chain Challenges, where it is kept.
+        # `keep_team` is true in the Chain Challenges, where the team is kept from map to map, and false in Squad
+        # Assault, where it changes at each map. HertzDevil's dumps read it as `_unknown1` (XOR 0xA5 instead of
+        # 0xA4, so the opposite value, left out when 0); FehWikiBot names it `keep_team` too.
         FIELDS = [
           [:string, 'id_tag'], [:read_sequential_maps, 'maps'],
           [:read_sequential_reward, 'reward'], [:u32, 'payload_size', 0xE4189863],
-          [:opt_u8, '_unknown1', 0xA5], [:opt_u8, '_unknown2', 0x81], [:u16, 'stamina', 0x5BD0],
+          [:bool, 'keep_team', 0xA4], [:opt_u8, '_unknown2', 0x81], [:u16, 'stamina', 0x5BD0],
           [:u16, 'difficulty', 0x6FE0], [:opt_u16, '_unknown3', 0x38B9], [:opt_u16, '_unknown4', 0x892D],
           [:opt_u16, '_unknown5', 0x7EBB], [:opt_u16, '_unknown6', 0x84FD],
           [:u16, 'stars', 0x9228], [:u16, 'lv', 0xF884], [:u16, 'true_lv', 0x1073],
           [:read_sequential_weps, 'enemy_weps'],
         ].freeze
+        HERTZDEVIL_FIELDS = { 'keep_team' => [:opt_u8, '_unknown1', 0xA5] }.freeze
         MAPS_FIELDS = [
           [:string, 'group_id'], [:read_map_ids, 'map_ids'], [:u32, 'map_count', 0x1421ABBE],
           [:u32, 'team_count', 0x597A851B],

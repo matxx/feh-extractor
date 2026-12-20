@@ -127,9 +127,15 @@ bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 `bin/export_assets_json` writes the raw JSON dumps in the layout of
 [HertzDevil/feh-assets-json](https://github.com/HertzDevil/feh-assets-json), under `files/assets/` of the given folder
 (same paths as the assets, `.json` instead of `.bin.lz`): the messages of `files/assets/` and `base.apk/assets/`, and
-every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps the field names, field order and raw enum values
-of his dumps (last made with version 7.9); fields added since then are appended with new names, listed in the comment
-of each format class.
+every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps the field order and raw enum values of
+his dumps (last made with version 7.9) and most of his field names; fields added since then are appended with new
+names, listed in the comment of each format class. A few fields of his dumps have a better name here (listed in the
+`HERTZDEVIL_FIELDS` of their format): his names are only used to dump the versions of book 7.
+
+`bin/replay_archives` rebuilds the history of a feh-assets-json repository from the update archives, one commit per
+update and one branch per book. Book 7 goes on from HertzDevil's last commit (v0709c) with his rules: his field names,
+and no file ever deleted. Book 8 then starts with a commit removing every file the game deleted during book 7, and a
+commit renaming the fields; from there, a file is deleted with the update that deletes it.
 
 `bin/xref_names` lists the fields still named `unknown*`, `_unknown*` or `_int*` in this repo that another extractor
 (Ruby, Python or C# source folder) names: fields are matched by their XOR key, which is the same in every extractor
@@ -156,7 +162,7 @@ FehExtractor::Tool::Decompresser.decompress(File.binread(path)) # raw decompress
 | `Readers::Utility` | Rewards |
 | `Skills` | Skill icon positions on the sprite sheets (`IconSheet`), the reading of the skill descriptions (`Description`: text clean-up, condition, target and effect grammars, `Renderer`) |
 | `Exports` | The exports written by `bin/export` |
-| `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the replay of the update archives (`Archive`, `Replay`) and the docs generator (`Docs`) |
+| `Exports::AssetsJson` | The formats written by `bin/export_assets_json` (`Base`, `Exporter`, one class per format), the replay of the update archives (`Archive`, `Replay`, `CatchUp`, `FieldRenamer`) and the docs generator (`Docs`) |
 
 A reader reads every `.bin.lz` file of its `base_path` folder, or only those matching its `file_pattern`
 (`TerrainReader` reads only `Common/SRPG/Terrain.bin.lz`).
