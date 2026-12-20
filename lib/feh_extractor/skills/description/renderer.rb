@@ -89,7 +89,7 @@ module FehExtractor
           when 'status_active' then "[#{node['status']}] on #{who}"
           when 'range' then "#{who} range #{node['range']}"
           when 'potent_check' then "Spd check -#{node['spd']} allows a follow-up"
-          when 'stat_check' then "a skill compares #{node['stat'].capitalize}"
+          when 'stat_check' then "a skill compares #{stat_name(node['stat'])}"
           when 'variable' then "#{node['var']} #{node['op']} #{node['value']}"
           when 'assist_used' then "#{node['kinds'].join('/')} Assist used#{' by or on {unit}' if node['targets_unit']}"
           when 'weapon' then "#{who} #{'not ' if node['negated']}#{node['weapons'].join('/')}"
@@ -100,7 +100,7 @@ module FehExtractor
 
         def stat_compare(node)
           plus = node['plus'] ? signed(node['plus']) : ''
-          "#{WHO[node['who']]} #{node['stat'].capitalize} #{node['op']} #{WHO[node['other']]} #{node['other_stat'].capitalize}#{plus}"
+          "#{WHO[node['who']]} #{stat_name(node['stat'])} #{node['op']} #{WHO[node['other']]} #{stat_name(node['other_stat'])}#{plus}"
         end
 
         def near_ally(node)
@@ -110,7 +110,8 @@ module FehExtractor
 
         def effect(node)
           case node['type']
-          when 'grant', 'inflict' then "#{target(node['target'])} #{node['items'].map { |item| item(item) }.join(', ')}"
+          when 'grant', 'inflict'
+            "#{target(node['target'])} #{node['items'].map { |item| item(item, node['type']) }.join(', ')}"
           when 'stats' then "#{stats(node['stats'])}+#{node['value']}"
           when 'keyword' then "[#{node['keyword']}]#{" #{target(node['target'])}" if node['target']}"
           when 'special_cooldown' then format('Special cooldown %+d', node['value'])
@@ -121,7 +122,7 @@ module FehExtractor
           when 'damage_reduction' then damage_reduction(node)
           when 'heal' then "#{target(node['target'])} heal #{node['value']}"
           when 'effective' then "effective vs #{node['against'].join('/')}"
-          when 'phantom_stat' then "#{WHO[node['who']]} #{node['stat'].capitalize} counts as +#{node['value']} when compared"
+          when 'phantom_stat' then "#{WHO[node['who']]} #{stat_name(node['stat'])} counts as +#{node['value']} when compared"
           when 'prevent_counter', 'prevent_follow_up', 'follow_up', 'attacks_twice', 'prevent_special'
             "#{WHO.fetch(node['who'].to_s, node['who'])} #{node['type'].tr('_', ' ')}".strip
           when 'extra_movement' then "#{target(node['target'])} +#{node['value']} movement"
@@ -142,22 +143,29 @@ module FehExtractor
           "-#{amount} damage from #{node['from'].sub("foe's ", '{foe} ')}"
         end
 
-        def item(item)
+        def item(item, type = 'grant')
           return "[#{item['status']}]" if item['status']
 
           amount = item['value']
-          sign = amount.is_a?(Integer) && amount.negative? ? '' : '+'
+          sign = if amount.is_a?(Integer) && amount.negative? then ''
+                 elsif type == 'inflict' then '-'
+                 else '+'
+                 end
           "#{stats(item['stats'])}#{sign}#{value(amount)}"
         end
 
+        def stat_name(stat)
+          stat == 'hp' ? 'HP' : stat.capitalize
+        end
+
         def stats(list)
-          list.sort == ALL_STATS.sort ? 'A/S/D/R' : list.map(&:capitalize).join('/')
+          list.sort == ALL_STATS.sort ? 'A/S/D/R' : list.map { |stat| stat_name(stat) }.join('/')
         end
 
         def value(amount)
           return variable(amount) if amount.is_a?(String)
           return amount.to_s unless amount.is_a?(Hash)
-          return "#{amount['percent']}% of #{WHO[amount['of']]} #{amount['stat'].capitalize}" if amount['stat']
+          return "#{amount['percent']}% of #{WHO[amount['of']]} #{stat_name(amount['stat'])}" if amount['stat']
           return "#{amount['percent']}% of stat difference" if amount['percent']
 
           detail = [amount['expr'], amount['max'] && "(max #{amount['max']})",

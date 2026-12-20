@@ -85,6 +85,11 @@ RSpec.describe FehExtractor::Skills::Description do
         .to eq("- if {unit}{initiates}:\n  - {unit} Atk/Spd+9{*:number of foes within 2 spaces of unit × 3 (max 9)}")
     end
 
+    it 'shows a computed penalty with a minus sign' do
+      expect(render("At start of combat, inflicts penalty on foe's Atk = 20% of unit's Def during combat."))
+        .to eq("- start of combat:\n  - {foe} Atk-∞{*:20% of unit's Def}")
+    end
+
     it 'shows ∞ for a variable without a cap' do
       expect(render('If unit initiates combat, unit deals +X damage during combat (X = number of allies × 2).'))
         .to eq("- if {unit}{initiates}:\n  - +∞{*:X = number of allies × 2} damage")
