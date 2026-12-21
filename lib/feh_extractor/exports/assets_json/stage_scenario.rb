@@ -5,13 +5,16 @@ module FehExtractor
     module AssetsJson
       # Story chapters and Paralogues (`stage_scenario_list`), each with up to 3 map lists (one per difficulty).
       #
-      # FehWikiBot names `_unknown2` `sort_id`, and `sort_id` `num_id`.
+      # `sort_offset` (since book 11; `_unknown2` before, unsigned) is added to `sort_id` to place a chapter in the
+      # Paralogues list, sorted by decreasing `sort_id`: only Xenologue 1 (`CXX01`) has one, -10, which puts it below
+      # Paralogue 1 (`CX000`) instead of between Paralogues 2 and 3. FehWikiBot names it `sort_id`, and `sort_id`
+      # `num_id`.
       class StageScenario < Base
         include StageCommon
 
         FIELDS = [
           [:string, 'id_tag'], [:string, '_unknown5'], [:string, 'after_url'], [:read_avail, 'avail'],
-          [:opt_u32, '_unknown2', 0x3983F63D], [:u32, 'sort_id', 0xB8884244], [:u8, 'is_paralogue', 0xB6],
+          [:opt_i32, 'sort_offset', 0x3983F63D], [:u32, 'sort_id', 0xB8884244], [:u8, 'is_paralogue', 0xB6],
           [:skip, 0x03], [:opt_u8, '_unknown3', 0x3E], [:opt_u8, '_unknown4', 0xFD], [:u8, 'book', 0x29], [:skip, 0x01],
           [:read_maps, 'maps'],
         ].freeze

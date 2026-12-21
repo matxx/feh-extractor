@@ -6,15 +6,20 @@ module FehExtractor
       # Structs shared by the stage formats (StageEvent, StagePuzzle, StageScenario, SequentialTrial*,
       # BlessingGarden...). To include in a format class.
       #
-      # Adds the field types `:opt_u8`, `:opt_u16`, `:opt_u32`: unknown integers that HertzDevil's dumps leave out when
-      # they are 0.
+      # Adds the field types `:opt_u8`, `:opt_u16`, `:opt_u32` and the signed `:opt_i32`: integers that HertzDevil's
+      # dumps leave out when they are 0.
       #
       # FehWikiBot reads `no_lights_blessing` as `lights_blessing` (XOR 0x3031 instead of 0x3030, so the opposite
       # value).
       module StageCommon
         include RewardPayload
 
-        OPTIONAL_INTEGERS = { opt_u8: :get_byte, opt_u16: :get_short, opt_u32: :get_int }.freeze
+        OPTIONAL_INTEGERS = {
+          opt_u8: [:get_byte, false],
+          opt_u16: [:get_short, false],
+          opt_u32: [:get_int, false],
+          opt_i32: [:get_int, true],
+        }.freeze
 
         AVAIL_FIELDS = [
           [:time, 'start', 0xDC0DA236C537F660], [:time, 'finish', 0xC8AD692AFABD56E9],
@@ -43,7 +48,8 @@ module FehExtractor
         def read_field(type, key, xor = nil)
           return super unless OPTIONAL_INTEGERS.key?(type)
 
-          value = send(OPTIONAL_INTEGERS[type], xor)
+          method, signed = OPTIONAL_INTEGERS[type]
+          value = send(method, xor, signed:)
           insert(key, value) unless value.zero?
         end
 
