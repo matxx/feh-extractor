@@ -23,8 +23,3 @@ Style/TrailingCommaInArrayLiteral:
 Style/TrailingCommaInHashLiteral:
   EnforcedStyleForMultiline: consistent_comma
 
-# The description grammars are tables with one game phrase per line: wrapping a pattern
-# makes it harder to compare with the in-game text.
-Layout/LineLength:
-  Exclude:
-    - 'lib/feh_extractor/skills/description/*.rb'

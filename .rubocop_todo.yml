@@ -48,9 +48,6 @@ Metrics/AbcSize:
     - 'lib/feh_extractor/readers/units/enemy_reader.rb'
     - 'lib/feh_extractor/readers/units/hero_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
-    - 'lib/feh_extractor/skills/description.rb'
-    - 'lib/feh_extractor/skills/description/renderer.rb'
-    - 'lib/feh_extractor/skills/description/targets.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns, inherit_mode.
 # AllowedMethods: refine
@@ -89,9 +86,6 @@ Metrics/CyclomaticComplexity:
     - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
-    - 'lib/feh_extractor/skills/description.rb'
-    - 'lib/feh_extractor/skills/description/renderer.rb'
-    - 'lib/feh_extractor/skills/description/targets.rb'
 
 # Configuration parameters: CountComments, Max, CountAsOne, AllowedMethods, AllowedPatterns.
 Metrics/MethodLength:
@@ -141,17 +135,6 @@ Metrics/MethodLength:
     - 'lib/feh_extractor/readers/units/hero_reader.rb'
     - 'lib/feh_extractor/readers/units/resplendent_hero_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
-    - 'lib/feh_extractor/skills/description.rb'
-    - 'lib/feh_extractor/skills/description/renderer.rb'
-    - 'lib/feh_extractor/skills/description/targets.rb'
-
-# Configuration parameters: CountComments, Max, CountAsOne.
-Metrics/ModuleLength:
-  Exclude:
-    - 'lib/feh_extractor/skills/description.rb'
-    - 'lib/feh_extractor/skills/description/conditions.rb'
-    - 'lib/feh_extractor/skills/description/effects.rb'
-    - 'lib/feh_extractor/skills/description/renderer.rb'
 
 # Configuration parameters: AllowedMethods, AllowedPatterns, Max.
 Metrics/PerceivedComplexity:
@@ -159,9 +142,6 @@ Metrics/PerceivedComplexity:
     - 'lib/feh_extractor/readers/reader.rb'
     - 'lib/feh_extractor/readers/skills/skill_reader.rb'
     - 'lib/feh_extractor/readers/utility/reward_reader.rb'
-    - 'lib/feh_extractor/skills/description.rb'
-    - 'lib/feh_extractor/skills/description/renderer.rb'
-    - 'lib/feh_extractor/skills/description/targets.rb'
 
 Naming/AccessorMethodName:
   Exclude:
