@@ -21,8 +21,8 @@ module FehExtractor
             prepare_object
             read_string('id_tag')
             read_string('character_file')
-            read_string('face_dir')
-            read_string('unit_dir')
+            read_string('face_folder')
+            read_string('unit_folder')
             if read_object('extra')
               read_string('duo_skill')
               read_stat('bonus_effect')

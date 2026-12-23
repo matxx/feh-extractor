@@ -8,7 +8,7 @@ RSpec.describe FehExtractor::Exports::AssetsJson::Person, :assets do
 
   it 'keeps the keys of feh-assets-json, in order' do
     expect(hero.keys).to eq(%w[
-                              id_tag roman face_name face_name2 legendary dragonflowers timestamp id_num version_num
+                              id_tag roman face_folder unit_folder legendary dragonflowers timestamp id_num version_num
                               sort_value origins weapon_type tome_class move_type series random_pool permanent_hero
                               base_vector_id refresher base_stats growth_rates skills
                             ])

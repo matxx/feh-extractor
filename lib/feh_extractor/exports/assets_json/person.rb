@@ -5,10 +5,13 @@ module FehExtractor
     module AssetsJson
       # Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6,
       # since 7.10). `ae_reinforcement` (bit 0x02 of the flags byte that holds `ae_extra`) marks the Aether Raids
-      # reinforcement heroes, introduced in book 9 with Rune.
+      # reinforcement heroes, introduced in book 9 with Rune. `face_folder` and `unit_folder` (HertzDevil's
+      # `face_name` and `face_name2`) name the folders of the portraits (`Common/Face/`) and of the map sprites
+      # (`Common/Unit/`); they differ only for a few units, which share the portrait of another one. The Resplendent
+      # portraits are in `Common/Face/<face_folder>EX01/`.
       class Person < Base
         FIELDS = [
-          [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_name'], [:string, 'face_name2'],
+          [:string, 'id_tag'], [:string, 'roman'], [:string, 'face_folder'], [:string, 'unit_folder'],
           [:read_legendary, 'legendary'], [:read_dragonflowers, 'dragonflowers'],
           [:time, 'timestamp', 0xBDC1E742E9B6489B],
           [:u32, 'id_num', 0x5F6E4E18], [:u32, 'version_num', 0x2E193A3C], [:u32, 'sort_value', 0x2A80349B],

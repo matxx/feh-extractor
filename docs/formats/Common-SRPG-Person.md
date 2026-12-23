@@ -4,7 +4,10 @@ Files: `files/assets/Common/SRPG/Person/*.bin.lz`, dumped by `Person`.
 
 Heroes (`hero_definition`). Since 7.9: `legendary.ae_reinforcement` and a 15th skill slot per rarity (index 6,
 since 7.10). `ae_reinforcement` (bit 0x02 of the flags byte that holds `ae_extra`) marks the Aether Raids
-reinforcement heroes, introduced in book 9 with Rune.
+reinforcement heroes, introduced in book 9 with Rune. `face_folder` and `unit_folder` (HertzDevil's
+`face_name` and `face_name2`) name the folders of the portraits (`Common/Face/`) and of the map sprites
+(`Common/Unit/`); they differ only for a few units, which share the portrait of another one. The Resplendent
+portraits are in `Common/Face/<face_folder>EX01/`.
 
 ## `FIELDS`
 
@@ -12,8 +15,8 @@ reinforcement heroes, introduced in book 9 with Rune.
 | --- | --- | --- | --- |
 | 0x00 | ID string pointer | `id_tag` |  |
 | 0x08 | ID string pointer | `roman` |  |
-| 0x10 | ID string pointer | `face_name` |  |
-| 0x18 | ID string pointer | `face_name2` |  |
+| 0x10 | ID string pointer | `face_folder` |  |
+| 0x18 | ID string pointer | `unit_folder` |  |
 | 0x20 | see `read_legendary` | `legendary` |  |
 | 0x28 | see `read_dragonflowers` | `dragonflowers` |  |
 | 0x30 | timestamp (int64) | `timestamp` | 0xBDC1E742E9B6489B |

@@ -36,8 +36,9 @@ Asset tree (`files/assets/`):
 
 - `Common/`: language-independent data
   - `SRPG/Person/*.bin.lz`: heroes, `SRPG/Enemy/`: enemies, `SRPG/Skill/`: skills, `SRPGMap/`: maps...
-  - `Face/<face_dir>/`: unit portraits (`Face.png`, `Face_FC.png`, `BtlFace_BU.png`, `BtlFace_BU_D.png`);
-    `face_dir` comes from the hero data
+  - `Face/<face_folder>/`: unit portraits (`Face.png`, `Face_FC.png`, `BtlFace.png`, `BtlFace_BU.png`...);
+    `face_folder` comes from the hero or enemy data, `Face/<face_folder>EX01/` holds the Resplendent portraits
+  - `Unit/<unit_folder>/`: map sprites; `unit_folder` comes from the hero or enemy data
   - `UI/Skill_Passive1.png` … `Skill_Passive17.png`: skill icon sprite sheets
   - some folders have obfuscated names (`W7hP8wOezxH`, `kJl2iE_x93`...): still to be explored
 - `USEN/`, `EUFR/`, `JPJA/`...: localized messages (`Message/`), one folder per language
@@ -74,7 +75,7 @@ string table; most fields are XOR-obfuscated with per-field keys.
 
 ## Images
 
-- **Units**: portraits are in `Common/Face/<face_dir>/`. They are not in any sprite sheet, so they must be
+- **Units**: portraits are in `Common/Face/<face_folder>/`. They are not in any sprite sheet, so they must be
   converted (WebP → the format the website needs) and uploaded somewhere, most likely the S3 bucket + CloudFront
   already used by `feh-data`.
 - **Skills**: no upload per skill is needed: `feh-peeler` reads the `Common/UI/Skill_Passive<n>.png` sprite sheets
@@ -129,8 +130,8 @@ bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
 (same paths as the assets, `.json` instead of `.bin.lz`): the messages of `files/assets/` and `base.apk/assets/`, and
 every `Common/` file with a format in `Exports::AssetsJson`. Each format keeps the field order and raw enum values of
 his dumps (last made with version 7.9) and most of his field names; fields added since then are appended with new
-names, and the few fields renamed here (`keep_team`, `passive_filter_mode`) are noted in the comment of each format
-class. Only the latest layouts of the game files are read.
+names, and the few fields renamed here (`keep_team`, `passive_filter_mode`, `face_folder`, `unit_folder`) are noted
+in the comment of each format class. Only the latest layouts of the game files are read.
 
 `bin/apply_updates` applies update archives (the files added or changed by each update, and its `CHANGELOG.TXT` for
 the deleted ones) to a feh-assets-json repository: one commit per update, a file being deleted with the update that

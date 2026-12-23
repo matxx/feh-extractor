@@ -13,8 +13,8 @@ module FehExtractor
             prepare_object
             read_string('id_tag')
             read_string('character_file')
-            read_string('face_dir')
-            read_string('unit_dir')
+            read_string('face_folder')
+            read_string('unit_folder')
             prepare_object('skills')
             read_string('weapon')
             read_string('assist1')

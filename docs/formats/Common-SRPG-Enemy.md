@@ -3,6 +3,7 @@
 Files: `files/assets/Common/SRPG/Enemy/*.bin.lz`, dumped by `Enemy`.
 
 Enemy-only units (`enemy_definition`). FehWikiBot names `is_npc` `is_kiran` (and does not read it).
+`face_folder` and `unit_folder`: see `Person`.
 
 ## `FIELDS`
 
@@ -10,8 +11,8 @@ Enemy-only units (`enemy_definition`). FehWikiBot names `is_npc` `is_kiran` (and
 | --- | --- | --- | --- |
 | 0x00 | ID string pointer | `id_tag` |  |
 | 0x08 | ID string pointer | `roman` |  |
-| 0x10 | ID string pointer | `face_name` |  |
-| 0x18 | ID string pointer | `face_name2` |  |
+| 0x10 | ID string pointer | `face_folder` |  |
+| 0x18 | ID string pointer | `unit_folder` |  |
 | 0x20 | ID string pointer | `top_weapon` |  |
 | 0x28 | ID string pointer | `assist1` |  |
 | 0x30 | ID string pointer | `assist2` |  |
