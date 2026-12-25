@@ -1,0 +1,42 @@
+#!/usr/bin/env ruby
+# frozen_string_literal: true
+
+# Upload the images feh-peeler shows to S3, under `assets/<quality>/`, in the folders of the app
+# (see FehExtractor::Exports::Images).
+#
+# Usage: bin/upload_images [--dry-run] <quality> <feh-assets-json folder> [<images folder>]
+#
+# <quality>: `high` or `low`, the quality of the images.
+# <images folder>: the folder holding `Common/` in that quality, `$FEH_ASSETS_ROOT/files/assets/` by default.
+# The files missing there are searched in the APK (`$FEH_APK_ROOT`), when it is set.
+#
+# Environment (or `.env`): S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET_NAME.
+
+require 'aws-sdk-s3'
+require_relative '../lib/feh_extractor'
+
+dry_run = ARGV.delete('--dry-run')
+usage = 'Usage: bin/upload_images [--dry-run] <quality> <feh-assets-json folder> [<images folder>]'
+abort(usage) unless ARGV.size.between?(2, 3) && FehExtractor::Exports::Images::QUALITIES.include?(ARGV[0])
+
+client = Aws::S3::Client.new(
+  region: ENV.fetch('S3_REGION'),
+  credentials: Aws::Credentials.new(ENV.fetch('S3_ACCESS_KEY_ID'), ENV.fetch('S3_SECRET_ACCESS_KEY')),
+)
+images = FehExtractor::Exports::Images.new(
+  ARGV[0], ARGV[1],
+  assets_dir: ARGV[2] || FehExtractor::Config.assets_dir,
+  apk_assets_dir: (FehExtractor::Config.apk_assets_dir if ENV.key?('FEH_APK_ROOT')),
+)
+$stdout.sync = true
+puts "#{images.paths.size} images found, comparing with the bucket..."
+bucket = ENV.fetch('S3_BUCKET_NAME')
+to_upload = images.changed(bucket:, client:)
+puts "#{to_upload.size} missing on the bucket or changed, #{images.paths.size - to_upload.size} already up to date"
+uploaded = images.upload(bucket:, client:, dry_run: !dry_run.nil?, to_upload:) do |path, index, total|
+  puts "[#{index.to_s.rjust(total.to_s.size)}/#{total}] #{path}"
+end
+skipped = images.paths.size - uploaded.size
+puts "#{uploaded.size} images #{dry_run ? 'to upload' : 'uploaded'}, " \
+     "#{skipped} skipped: already on the bucket, unchanged"
+warn("#{images.missing.size} images not found, e.g. #{images.missing.first(5).join(', ')}") if images.missing.any?

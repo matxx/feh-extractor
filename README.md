@@ -102,12 +102,13 @@ quality.
 ## Setup
 
 - Ruby 3.4.1 (`bundle install`)
-- Environment variables (see `.env.example`):
+- Environment variables, or a `.env` file loaded by the `bin/` scripts (see `.env.example`):
 
 | Variable | Description |
 | --- | --- |
 | `FEH_ASSETS_ROOT` | Folder holding `files/assets/` (the data folder of the app) |
 | `FEH_APK_ROOT` | Extracted APK: folder holding `base.apk/assets/` (APK bundle) or `assets/` (single APK) |
+| `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | Bucket of the images (`bin/upload_images` only) |
 
 ## Usage
 
@@ -117,7 +118,14 @@ bin/export
 bin/export_assets_json path/to/feh-assets-json
 bin/apply_updates path/to/feh-assets-json path/to/archives v1100c v1101a
 bin/xref_names path/to/FehWikiBot path/to/FEHDataExtractor
+bin/upload_images --dry-run high path/to/feh-assets-json path/to/high
 ```
+
+`bin/upload_images` uploads the images of feh-peeler to S3 under `assets/<quality>/`, in the folders of the app
+(`assets/high/Common/Face/ch17_41_Cornelia_F_Normal/BtlFace_D.png`): the thumbnail and the 4 arts of each hero and
+resplendent outfit, and the `Skill_Passive` sheets of the skill icons (the other sprite sheets are bundled in
+feh-peeler). Files missing from the data folder are searched in the APK
+(`FEH_APK_ROOT`): a few arts (`Face.png`) ship only there. Files already uploaded unchanged are skipped; `--dry-run` only lists what would be uploaded.
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):
 

@@ -18,5 +18,7 @@ RSpec.configure do |config|
   Kernel.srand config.seed
 
   # Specs tagged `:assets` read the game files: skip them when they are not available.
-  config.filter_run_excluding(:assets) unless ENV.key?('FEH_ASSETS_ROOT')
+  unless ENV.key?('FEH_ASSETS_ROOT') && File.directory?(FehExtractor::Config.assets_dir)
+    config.filter_run_excluding(:assets)
+  end
 end
