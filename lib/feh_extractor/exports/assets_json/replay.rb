@@ -59,7 +59,7 @@ module FehExtractor
 
           date = archive.time.utc.iso8601
           env = { 'GIT_AUTHOR_DATE' => date, 'GIT_COMMITTER_DATE' => date }
-          git('commit', '-q', '-m', "#{archive.name} data update", '-m', COMMIT_TRAILER, env:)
+          git('commit', '-q', '-m', "chore: #{archive.name} data update", '-m', COMMIT_TRAILER, env:)
         end
 
         def git(*args, env: {}, check: true)
