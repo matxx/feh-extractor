@@ -12,7 +12,7 @@ module FehExtractor
       # compared with the one of the current branch.
       #
       # The formats only read the latest layouts of the game files, so the archives must be recent. The history of
-      # books 7 to 10, from the archives of older versions, is rebuilt by the `rebuild-books-7-10` branch.
+      # books 7 to 10, from the archives of older versions, is rebuilt by the code of the `rebuild-books-7-10` tag.
       class Replay
         COMMIT_TRAILER = 'Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>'
 

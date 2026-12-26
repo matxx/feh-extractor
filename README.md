@@ -145,7 +145,7 @@ in the comment of each format class. Only the latest layouts of the game files a
 the deleted ones) to a feh-assets-json repository: one commit per update, a file being deleted with the update that
 deletes it, and one branch per book. Book 11 starts from a full `bin/export_assets_json` of the game; the history of
 books 7 to 10, rebuilt from HertzDevil's last commit with the layouts of the older versions, is kept in the
-`rebuild-books-7-10` branch of this repository.
+`rebuild-books-7-10` tag of this repository.
 
 `bin/xref_names` lists the fields still named `unknown*`, `_unknown*` or `_int*` in this repo that another extractor
 (Ruby, Python or C# source folder) names: fields are matched by their XOR key, which is the same in every extractor

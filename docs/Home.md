@@ -28,7 +28,7 @@ Each format page is generated from the code by `bin/docs`, so it never drifts fr
 Files are named after the update that added them (`v0700a_vana`, `v1100b_winter`): `vMMmmp_name`, with the major
 version (book), the minor version and the update letter. Only the latest layout of each format is documented and read:
 the layouts of the versions 7.0 to 10.11, and the replay of their updates checked against HertzDevil's own dumps, are
-in the `rebuild-books-7-10` branch.
+in the `rebuild-books-7-10` tag.
 
 ## Updating these pages
 
