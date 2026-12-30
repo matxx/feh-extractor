@@ -70,9 +70,6 @@ string table; most fields are XOR-obfuscated with per-field keys.
   - [User:RainThunder0](https://feheroes.fandom.com/wiki/User:RainThunder0?profile=no) (third wiki admin, has a bot
     but nothing public: [RainThunder](https://github.com/RainThunder?tab=repositories))
 
-> [!WARNING]
-> This project only reads the game files. Never run FehWikiBot against the Fandom wiki.
-
 ## Images
 
 - **Units**: portraits are in `Common/Face/<face_folder>/`. They are not in any sprite sheet, so they must be
