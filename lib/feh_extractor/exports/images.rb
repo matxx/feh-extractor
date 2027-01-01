@@ -103,10 +103,12 @@ module FehExtractor
       end
 
       def skill_icon_paths
+        dirs = [@assets_dir, @apk_assets_dir].compact
         NUMBERED_SHEETS.flat_map do |sheet|
-          Dir[File.join(@assets_dir, "#{sheet}*.png")]
-            .map { |file| "#{File.dirname(sheet)}/#{File.basename(file)}" }
-            .sort_by { |path| path[/\d+/].to_i }
+          dirs.flat_map { |dir| Dir[File.join(dir, "#{sheet}*.png")] }
+              .map { |file| "#{File.dirname(sheet)}/#{File.basename(file)}" }
+              .uniq
+              .sort_by { |path| path[/\d+/].to_i }
         end
       end
 

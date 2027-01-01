@@ -63,6 +63,13 @@ RSpec.describe FehExtractor::Exports::Images do
       .to include(face)
   end
 
+  it 'searches the numbered sheets in the APK too, without duplicates' do
+    sheets = %w[Skill_Captain1.png Skill_Captain2.png].map { |sheet| "Common/UI/RealTimePvP/#{sheet}" }
+    sheets.each { |sheet| write(File.join(root, 'apk', sheet)) }
+    paths = described_class.new('high', json_dir, assets_dir:, apk_assets_dir: File.join(root, 'apk')).paths
+    expect(paths.grep(/Skill_Captain/)).to eq(sheets)
+  end
+
   it 'rejects an unknown quality' do
     expect { described_class.new('medium', json_dir, assets_dir:) }.to raise_error(ArgumentError)
   end
