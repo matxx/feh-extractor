@@ -30,6 +30,7 @@
 - [[Common-SRPG-IdolTower]]
 - [[Common-SRPG-Move]]
 - [[Common-SRPG-Person]]
+- [[Common-SRPG-RealTimePvP-CaptainSkill]]
 - [[Common-SRPG-SequentialTrialBind]]
 - [[Common-SRPG-SequentialTrialMainStory]]
 - [[Common-SRPG-SequentialTrialSideStory]]

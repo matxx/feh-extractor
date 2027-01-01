@@ -12,7 +12,7 @@ RSpec.describe FehExtractor::Exports::Images do
   let(:client) { instance_double(Aws::S3::Client, put_object: nil) }
 
   def folders = %w[ch01_00_Marth_M_Normal ch01_00_Marth_M_NormalEX01]
-  def sheets = %w[Skill_Passive2.png Skill_Passive10.png]
+  def sheets = %w[Skill_Passive2.png Skill_Passive10.png RealTimePvP/Skill_Captain1.png]
 
   def write(path, content = path)
     FileUtils.mkdir_p(File.dirname(path))
@@ -27,7 +27,9 @@ RSpec.describe FehExtractor::Exports::Images do
     end
     write(File.join(assets_dir, 'Common/Face/ch99_00_Enemy_M_Normal/Face.png'))
     described_class::SHEETS.each { |sheet| write(File.join(assets_dir, sheet)) }
-    (sheets + ['Status.png']).each { |sheet| write(File.join(assets_dir, 'Common/UI', sheet), sheet) }
+    (sheets + %w[Status.png RealTimePvP/RealTimePvP_UI01.png]).each do |sheet|
+      write(File.join(assets_dir, 'Common/UI', sheet), sheet)
+    end
     object = Struct.new(:key, :etag)
     uploaded = [
       object.new('assets/high/Common/UI/Skill_Passive2.png', %("#{Digest::MD5.hexdigest('Skill_Passive2.png')}")),
