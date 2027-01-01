@@ -120,8 +120,8 @@ bin/upload_images --dry-run high path/to/feh-assets-json path/to/high
 
 `bin/upload_images` uploads the images of feh-peeler to S3 under `assets/<quality>/`, in the folders of the app
 (`assets/high/Common/Face/ch17_41_Cornelia_F_Normal/BtlFace_D.png`): the thumbnail and the 4 arts of each hero and
-resplendent outfit, and the `Skill_Passive` sheets of the skill icons (the other sprite sheets are bundled in
-feh-peeler). Files missing from the data folder are searched in the APK
+resplendent outfit, and the sprite sheets without `.plist`: the `Skill_Passive` ones of the skill icons,
+`Icon_Weapon_Bonus` and `Summon_Rarity` (the sheets with a `.plist` are bundled in feh-peeler). Files missing from the data folder are searched in the APK
 (`FEH_APK_ROOT`): a few arts (`Face.png`) ship only there. Files already uploaded unchanged are skipped; `--dry-run` only lists what would be uploaded.
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):

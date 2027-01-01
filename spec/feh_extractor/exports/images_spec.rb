@@ -26,6 +26,7 @@ RSpec.describe FehExtractor::Exports::Images do
       write(File.join(assets_dir, 'Common/Face', folder, file))
     end
     write(File.join(assets_dir, 'Common/Face/ch99_00_Enemy_M_Normal/Face.png'))
+    described_class::SHEETS.each { |sheet| write(File.join(assets_dir, sheet)) }
     (sheets + ['Status.png']).each { |sheet| write(File.join(assets_dir, 'Common/UI', sheet), sheet) }
     object = Struct.new(:key, :etag)
     uploaded = [
@@ -39,10 +40,10 @@ RSpec.describe FehExtractor::Exports::Images do
 
   after { FileUtils.rm_rf(root) }
 
-  it 'selects the hero faces, the resplendent ones and the skill icon sheets' do
+  it 'selects the hero faces, the resplendent ones and the sheets without .plist' do
     expect(images.paths).to eq(
       folders.product(described_class::FACE_FILES).map { |folder, file| "Common/Face/#{folder}/#{file}" } +
-        sheets.map { |sheet| "Common/UI/#{sheet}" },
+        sheets.map { |sheet| "Common/UI/#{sheet}" } + described_class::SHEETS,
     )
   end
 

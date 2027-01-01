@@ -11,15 +11,22 @@ module FehExtractor
     # Uploaded:
     # - for each hero (a `face_folder` of `Common/SRPG/Person/`) and its resplendent outfit (the same
     #   folder followed by `EX01`): the thumbnail and the 4 arts;
-    # - the `Common/UI/Skill_Passive<n>.png` sheets of the skill icons.
+    # - the `Common/UI/Skill_Passive<n>.png` sheets of the skill icons;
+    # - the sheets of `SHEETS`.
     #
-    # The other `Common/UI` sprite sheets (mythic, legendary and chosen icons...) are bundled in feh-peeler.
+    # These sheets have no `.plist`. The ones with a `.plist` (mythic, legendary and chosen icons...) are bundled
+    # in feh-peeler.
     #
     # A file whose MD5 matches the ETag of the object already uploaded is skipped.
     class Images
       QUALITIES = %w[high low].freeze
       FACE_FILES = %w[Face_FC.png Face.png BtlFace.png BtlFace_C.png BtlFace_D.png].freeze
       RESPLENDENT_SUFFIX = 'EX01'
+      # the icons of the weapon types of any color, and the stars of the rarities
+      SHEETS = %w[
+        Common/UI/BoardGame/Icon_Weapon_Bonus.png
+        Common/UI_Animation/Summon/Rarity/Summon_Rarity.png
+      ].freeze
       # the same path gets a new image when the game updates it
       CACHE_CONTROL = 'max-age=86400'
 
@@ -43,7 +50,7 @@ module FehExtractor
       # Paths of the images to upload, relative to the assets folder.
       def paths
         @paths ||= begin
-          found, @missing = (face_paths + skill_icon_paths)
+          found, @missing = (face_paths + skill_icon_paths + SHEETS)
                             .partition { |path| source(path) }
           found
         end
