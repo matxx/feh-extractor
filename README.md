@@ -83,6 +83,8 @@ string table; most fields are XOR-obfuscated with per-field keys.
   - icons are numbered left to right, top to bottom, sheet after sheet: `sheet = icon_id / 169 + 1`,
     `x = (icon_id % 169) % 13 * 76`, `y = (icon_id % 169) / 13 * 76`;
   - 17 sheets in 10.9, 18 in 11.0.
+- **Captain skills** (Summoner Duels): same grid and numbering, on the `Common/UI/RealTimePvP/Skill_Captain<n>.png`
+  sheets (1 sheet in 11.0), with the `icon_id` of `Common/SRPG/RealTimePvP/CaptainSkill/`.
 
 ### Asset quality
 
@@ -121,7 +123,7 @@ bin/upload_images --dry-run high path/to/feh-assets-json path/to/high
 `bin/upload_images` uploads the images of feh-peeler to S3 under `assets/<quality>/`, in the folders of the app
 (`assets/high/Common/Face/ch17_41_Cornelia_F_Normal/BtlFace_D.png`): the thumbnail and the 4 arts of each hero and
 resplendent outfit, and the sprite sheets without `.plist`: the `Skill_Passive` ones of the skill icons,
-`Icon_Weapon_Bonus` and `Summon_Rarity` (the sheets with a `.plist` are bundled in feh-peeler). Files missing from the data folder are searched in the APK
+the `Skill_Captain` ones of the captain skills, `Icon_Weapon_Bonus` and `Summon_Rarity` (the sheets with a `.plist` are bundled in feh-peeler). Files missing from the data folder are searched in the APK
 (`FEH_APK_ROOT`): a few arts (`Face.png`) ship only there. Files already uploaded unchanged are skipped; `--dry-run` only lists what would be uploaded.
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):

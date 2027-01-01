@@ -11,7 +11,8 @@ module FehExtractor
     # Uploaded:
     # - for each hero (a `face_folder` of `Common/SRPG/Person/`) and its resplendent outfit (the same
     #   folder followed by `EX01`): the thumbnail and the 4 arts;
-    # - the `Common/UI/Skill_Passive<n>.png` sheets of the skill icons;
+    # - the `Common/UI/Skill_Passive<n>.png` sheets of the skill icons, and the
+    #   `Common/UI/RealTimePvP/Skill_Captain<n>.png` ones of the captain skills;
     # - the sheets of `SHEETS`.
     #
     # These sheets have no `.plist`. The ones with a `.plist` (mythic, legendary and chosen icons...) are bundled
@@ -27,6 +28,8 @@ module FehExtractor
         Common/UI/BoardGame/Icon_Weapon_Bonus.png
         Common/UI_Animation/Summon/Rarity/Summon_Rarity.png
       ].freeze
+      # the sheets numbered from 1: the game adds one when the last is full
+      NUMBERED_SHEETS = %w[Common/UI/Skill_Passive Common/UI/RealTimePvP/Skill_Captain].freeze
       # the same path gets a new image when the game updates it
       CACHE_CONTROL = 'max-age=86400'
 
@@ -100,9 +103,13 @@ module FehExtractor
       end
 
       def skill_icon_paths
-        Dir[File.join(@assets_dir, 'Common', 'UI', 'Skill_Passive*.png')]
-          .map { |file| "Common/UI/#{File.basename(file)}" }
-          .sort_by { |path| path[/\d+/].to_i }
+        dirs = [@assets_dir, @apk_assets_dir].compact
+        NUMBERED_SHEETS.flat_map do |sheet|
+          dirs.flat_map { |dir| Dir[File.join(dir, "#{sheet}*.png")] }
+              .map { |file| "#{File.dirname(sheet)}/#{File.basename(file)}" }
+              .uniq
+              .sort_by { |path| path[/\d+/].to_i }
+        end
       end
 
       # ETags of the objects under the prefix, by key (the MD5 of the file for a single-part upload).
