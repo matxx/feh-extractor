@@ -108,6 +108,7 @@ quality.
 | `FEH_ASSETS_ROOT` | Folder holding `files/assets/` (the data folder of the app) |
 | `FEH_APK_ROOT` | Extracted APK: folder holding `base.apk/assets/` (APK bundle) or `assets/` (single APK) |
 | `S3_REGION`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_BUCKET_NAME` | Bucket of the images (`bin/upload_images` only) |
+| `UPLOAD_ALL` | `true` to upload all the images, even those already uploaded (`bin/upload_images` only) |
 
 ## Usage
 
@@ -124,7 +125,9 @@ bin/upload_images --dry-run high path/to/feh-assets-json path/to/high
 (`assets/high/Common/Face/ch17_41_Cornelia_F_Normal/BtlFace_D.png`): the thumbnail and the 4 arts of each hero and
 resplendent outfit, and the sprite sheets without `.plist`: the `Skill_Passive` ones of the skill icons,
 the `Skill_Captain` ones of the captain skills, `Icon_Weapon_Bonus` and `Summon_Rarity` (the sheets with a `.plist` are bundled in feh-peeler). Files missing from the data folder are searched in the APK
-(`FEH_APK_ROOT`): a few arts (`Face.png`) ship only there. Files already uploaded unchanged are skipped; `--dry-run` only lists what would be uploaded.
+(`FEH_APK_ROOT`): a few arts (`Face.png`) ship only there. Files already uploaded unchanged are skipped,
+unless `UPLOAD_ALL=true` (to change their headers); `--dry-run` only lists what would be uploaded. The content type is
+the one of the content: most images of the game are WebP files named `.png`.
 
 `bin/dump` prints the parsed content of one asset file. `bin/export` writes the exports in `out/` (not versioned):
 

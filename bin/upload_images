@@ -11,11 +11,13 @@
 # The files missing there are searched in the APK (`$FEH_APK_ROOT`), when it is set.
 #
 # Environment (or `.env`): S3_REGION, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY, S3_BUCKET_NAME.
+# UPLOAD_ALL=true uploads all the images, even those already on the bucket (to change their headers).
 
 require 'aws-sdk-s3'
 require_relative '../lib/feh_extractor'
 
 dry_run = ARGV.delete('--dry-run')
+upload_all = ENV['UPLOAD_ALL'] == 'true'
 usage = 'Usage: bin/upload_images [--dry-run] <quality> <feh-assets-json folder> [<images folder>]'
 abort(usage) unless ARGV.size.between?(2, 3) && FehExtractor::Exports::Images::QUALITIES.include?(ARGV[0])
 
@@ -29,10 +31,15 @@ images = FehExtractor::Exports::Images.new(
   apk_assets_dir: (FehExtractor::Config.apk_assets_dir if ENV.key?('FEH_APK_ROOT')),
 )
 $stdout.sync = true
-puts "#{images.paths.size} images found, comparing with the bucket..."
 bucket = ENV.fetch('S3_BUCKET_NAME')
-to_upload = images.changed(bucket:, client:)
-puts "#{to_upload.size} missing on the bucket or changed, #{images.paths.size - to_upload.size} already up to date"
+if upload_all
+  to_upload = images.paths
+  puts "#{to_upload.size} images found, all to upload (UPLOAD_ALL)"
+else
+  puts "#{images.paths.size} images found, comparing with the bucket..."
+  to_upload = images.changed(bucket:, client:)
+  puts "#{to_upload.size} missing on the bucket or changed, #{images.paths.size - to_upload.size} already up to date"
+end
 uploaded = images.upload(bucket:, client:, dry_run: !dry_run.nil?, to_upload:) do |path, index, total|
   puts "[#{index.to_s.rjust(total.to_s.size)}/#{total}] #{path}"
 end

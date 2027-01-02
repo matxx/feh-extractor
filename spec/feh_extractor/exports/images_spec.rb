@@ -14,7 +14,9 @@ RSpec.describe FehExtractor::Exports::Images do
   def folders = %w[ch01_00_Marth_M_Normal ch01_00_Marth_M_NormalEX01]
   def sheets = %w[Skill_Passive2.png Skill_Passive10.png RealTimePvP/Skill_Captain1.png]
 
-  def write(path, content = path)
+  def webp(content) = "RIFF\x00\x00\x00\x00WEBP#{content}"
+
+  def write(path, content = webp(path))
     FileUtils.mkdir_p(File.dirname(path))
     File.write(path, content)
   end
@@ -28,11 +30,11 @@ RSpec.describe FehExtractor::Exports::Images do
     write(File.join(assets_dir, 'Common/Face/ch99_00_Enemy_M_Normal/Face.png'))
     described_class::SHEETS.each { |sheet| write(File.join(assets_dir, sheet)) }
     (sheets + %w[Status.png RealTimePvP/RealTimePvP_UI01.png]).each do |sheet|
-      write(File.join(assets_dir, 'Common/UI', sheet), sheet)
+      write(File.join(assets_dir, 'Common/UI', sheet), webp(sheet))
     end
     object = Struct.new(:key, :etag)
     uploaded = [
-      object.new('assets/high/Common/UI/Skill_Passive2.png', %("#{Digest::MD5.hexdigest('Skill_Passive2.png')}")),
+      object.new('assets/high/Common/UI/Skill_Passive2.png', %("#{Digest::MD5.hexdigest(webp('Skill_Passive2.png'))}")),
       object.new('assets/high/Common/UI/Skill_Passive10.png', '"stale"'),
     ]
     # the SDK returns an enumerator of the pages
@@ -81,7 +83,31 @@ RSpec.describe FehExtractor::Exports::Images do
   it 'uploads under assets/<quality>/' do
     images.upload(bucket: 'b', client:)
     expect(client).to have_received(:put_object)
-      .with(hash_including(key: 'assets/high/Common/UI/Skill_Passive10.png', content_type: 'image/png'))
+      .with(hash_including(key: 'assets/high/Common/UI/Skill_Passive10.png'))
+  end
+
+  {
+    'image/webp' => "RIFF\xA4\x23\x00\x00WEBPVP8X",
+    'image/png' => "\x89PNG\r\n\x1A\n",
+    'image/jpeg' => "\xFF\xD8\xFF\xE0",
+  }.each do |content_type, content|
+    it "uploads with the content type of the content: #{content_type}" do
+      path = 'Common/UI/Skill_Passive10.png'
+      write(File.join(assets_dir, path), content)
+      images.upload(bucket: 'b', client:, to_upload: [path])
+      expect(client).to have_received(:put_object).with(hash_including(content_type:))
+    end
+  end
+
+  it 'rejects a file which is not an image' do
+    path = 'Common/UI/Skill_Passive10.png'
+    write(File.join(assets_dir, path), 'text')
+    expect { images.upload(bucket: 'b', client:, to_upload: [path]) }.to raise_error(/unknown image format/)
+  end
+
+  it 'uploads the files already uploaded when asked for all the paths' do
+    images.upload(bucket: 'b', client:, to_upload: images.paths)
+    expect(client).to have_received(:put_object).exactly(images.paths.size).times
   end
 
   it 'uploads nothing in a dry run' do
