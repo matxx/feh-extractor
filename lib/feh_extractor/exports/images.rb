@@ -18,7 +18,9 @@ module FehExtractor
     # These sheets have no `.plist`. The ones with a `.plist` (mythic, legendary and chosen icons...) are bundled
     # in feh-peeler.
     #
-    # A file whose MD5 matches the ETag of the object already uploaded is skipped.
+    # A file whose MD5 matches the ETag of the object already uploaded is skipped, unless all of them are asked for.
+    #
+    # The content type is read from the content of the file: the game names `.png` its WebP images.
     class Images
       QUALITIES = %w[high low].freeze
       FACE_FILES = %w[Face_FC.png Face.png BtlFace.png BtlFace_C.png BtlFace_D.png].freeze
@@ -32,6 +34,12 @@ module FehExtractor
       NUMBERED_SHEETS = %w[Common/UI/Skill_Passive Common/UI/RealTimePvP/Skill_Captain].freeze
       # the same path gets a new image when the game updates it
       CACHE_CONTROL = 'max-age=86400'
+      # the content types, by the first bytes of the files
+      CONTENT_TYPES = {
+        /\ARIFF.{4}WEBP/mn => 'image/webp',
+        /\A\x89PNG\r\n\x1A\n/n => 'image/png',
+        /\A\xFF\xD8\xFF/n => 'image/jpeg',
+      }.freeze
 
       attr_reader :missing, :prefix
 
@@ -66,14 +74,14 @@ module FehExtractor
       end
 
       # Upload the images not already on S3; return the paths uploaded. `dry_run`: upload nothing.
-      # `to_upload`: the result of `changed`, when already known.
+      # `to_upload`: the result of `changed`, when already known, or `paths` to upload them all again.
       # Yield each path once uploaded, with its position and the number of paths to upload.
       def upload(bucket:, client:, dry_run: false, to_upload: changed(bucket:, client:))
         to_upload.each.with_index(1) do |path, index|
           unless dry_run
             File.open(source(path), 'rb') do |file|
               client.put_object(
-                bucket:, key: prefix + path, body: file, content_type: 'image/png', cache_control: CACHE_CONTROL,
+                bucket:, key: prefix + path, body: file, content_type: content_type(path), cache_control: CACHE_CONTROL,
               )
             end
           end
@@ -86,6 +94,11 @@ module FehExtractor
       # The file of a path: in the data folder, else in the APK; nil when in neither.
       def source(path)
         [@assets_dir, @apk_assets_dir].compact.map { |dir| File.join(dir, path) }.find { |file| File.file?(file) }
+      end
+
+      def content_type(path)
+        header = File.binread(source(path), 12)
+        CONTENT_TYPES.find { |signature, _| signature.match?(header) }&.last || raise("unknown image format: #{path}")
       end
 
       def face_folders
